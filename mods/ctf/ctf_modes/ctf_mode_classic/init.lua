@@ -21,7 +21,6 @@ ctf_modebase.register_mode("classic", {
 
 		["default:cobble"      ] = {min_count = 20, max_count = 99, rarity = 0.3, max_stacks = 2},
 		["default:wood"        ] = {min_count = 20, max_count = 99, rarity = 0.2, max_stacks = 2},
-		["ctf_map:wheat_block" ] = {rarity = 0.3, min_count = 1, max_count = 3, max_stacks = 1},
 
 		["ctf_teams:door_steel"] = {rarity = 0.2, max_stacks = 3},
 
@@ -38,7 +37,7 @@ ctf_modebase.register_mode("classic", {
 
 		["ctf_ranged:ammo" ] = {min_count = 3, max_count = 10, rarity = 0.3 , max_stacks = 2},
 		["default:apple"   ] = {min_count = 6, max_count = 16, rarity = 0.2 , max_stacks = 2},
-		["wind_charges:wind_charge" ] = {min_count = 3, max_count = 20, rarity = 0.3  , max_stacks = 1},
+		["wind_charges:wind_charge" ] = {min_count = 3, max_count = 18, rarity = 0.3  , max_stacks = 1},
 
 		["ctf_grenades:frag" ] = {rarity = 0.1, max_stacks = 1},
 		["ctf_grenades:smoke"] = {rarity = 0.2, max_stacks = 2},
