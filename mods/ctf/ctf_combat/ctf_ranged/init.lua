@@ -132,10 +132,10 @@ local function process_ray(ray, user, look_dir, def)
 			local name = user:get_player_name()
 			local distance = user:get_pos():distance(hitpoint.ref:get_pos())
 
+
 			minetest.sound_play("ctf_ranged_hit", {
 				to_player = name,
-				gain = 0.5,
-				pitch = 0.8
+				gain = 6,
 			})
 
 			hitpoint.ref:punch(user, def.fire_interval or 0.1, {
