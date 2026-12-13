@@ -28,9 +28,9 @@ minetest.register_playerevent(function(player, eventname)
 	if not id then return end
 
 	if eventname == "health_changed" then
-		player:hud_change(id, "number", math.round(player:get_hp() / 10))
+		player:hud_change(id, "number", math.round(player:get_hp()))
 	elseif eventname == "properties_changed" then
 		-- HP max has probably changed, update HP bar background size ("item") accordingly
-		player:hud_change(id, "item", math.round(player:get_properties().hp_max / 10))
+		player:hud_change(id, "item", math.round(player:get_properties().hp_max))
 	end
 end)

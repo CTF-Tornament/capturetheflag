@@ -127,7 +127,7 @@ grenades.register_grenade("ctf_mode_nade_fight:black_hole_grenade", {
 						v:punch(player, 1, {
 							punch_interval = 1,
 							damage_groups = {
-								fleshy = 20,
+								fleshy = 2,
 								grenade = 1,
 								black_hole_grenade = 1,
 							}

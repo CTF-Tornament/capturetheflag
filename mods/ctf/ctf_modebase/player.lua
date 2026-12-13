@@ -514,10 +514,6 @@ local function nil_to_default(x, default)
 end
 
 core.register_on_player_hpchange(function(player, hp_change, reason)
-	if reason.from == "engine" and reason.type == "fall" then
-		return hp_change * 10
-	end
-
 	return hp_change
 end, true)
 
@@ -581,7 +577,7 @@ if ctf_core.settings.server_mode ~= "mapedit" then
 end
 
 minetest.register_on_joinplayer(function(player)
-	player:set_properties({hp_max = (minetest.PLAYER_MAX_HP_DEFAULT * 10)})
+	player:set_properties({hp_max = minetest.PLAYER_MAX_HP_DEFAULT})
 	player:set_hp(player:get_properties().hp_max)
 
 	local inv = player:get_inventory()

@@ -45,13 +45,13 @@ function ctf_healing.register_bandage(name, def)
 				if hp >= limit then
 					hud_events.new(uname, {
 						quick = true,
-						text = pname .. " " .. S("already has") .. " " .. (limit / 10) .. " " .. S("HP!"),
+						text = pname .. " " .. S("already has") .. " " .. limit .. " " .. S("HP!"),
 						color = "warning",
 					})
 					return
 				end
 
-				local hp_add = math.random(def.heal_min or 30, def.heal_max or 40)
+				local hp_add = math.random(def.heal_min or 3, def.heal_max or 4)
 
 				if hp + hp_add > limit then
 					hp_add = limit - hp

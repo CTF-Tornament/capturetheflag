@@ -224,7 +224,7 @@ core.register_on_dieplayer(function(player, reason)
 
 			hud_events.new(hunter, {
 				channel = 2,
-				text = string.format("Target killed, +%dhp", (amount_healed - hp)/10),
+				text = string.format("Target killed, +%dhp", amount_healed - hp),
 				color = 0x88FF88
 			})
 

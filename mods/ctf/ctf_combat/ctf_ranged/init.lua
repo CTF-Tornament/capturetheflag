@@ -132,10 +132,10 @@ local function process_ray(ray, user, look_dir, def)
 			local name = user:get_player_name()
 			local distance = user:get_pos():distance(hitpoint.ref:get_pos())
 
-
 			minetest.sound_play("ctf_ranged_hit", {
 				to_player = name,
-				gain = 6,
+				gain = 0.4,
+				pitch = 0.8
 			})
 
 			hitpoint.ref:punch(user, def.fire_interval or 0.1, {
@@ -143,7 +143,7 @@ local function process_ray(ray, user, look_dir, def)
 				damage_groups = {
 					ranged = 1,
 					[def.type] = 1,
-					fleshy = def.damage - math.max(0, math.round((def.min_range or 0) - distance) * 10)
+					fleshy = def.damage - math.max(0, math.round((def.min_range or 0) - distance))
 				}
 			}, look_dir)
 		end
@@ -364,7 +364,7 @@ ctf_ranged.simple_register_gun("ctf_ranged:pistol", {
 	fire_sound = "ctf_ranged_pistol",
 	rounds = 75,
 	range = 75,
-	damage = 20,
+	damage = 2,
 	automatic = true,
 	fire_interval = 0.6,
 	liquid_travel_dist = 2
@@ -377,7 +377,7 @@ ctf_ranged.simple_register_gun("ctf_ranged:rifle", {
 	fire_sound = "ctf_ranged_rifle",
 	rounds = 40,
 	range = 150,
-	damage = 40,
+	damage = 4,
 	automatic = true,
 	fire_interval = 0.8,
 	liquid_travel_dist = 4,
@@ -394,7 +394,7 @@ ctf_ranged.simple_register_gun("ctf_ranged:shotgun", {
 	},
 	rounds = 10,
 	range = 24,
-	damage = 10,
+	damage = 1,
 	fire_interval = 2,
 })
 
@@ -409,7 +409,7 @@ ctf_ranged.simple_register_gun("ctf_ranged:smg", {
 	automatic = true,
 	rounds = 36,
 	range = 75,
-	damage = 10,
+	damage = 1,
 	fire_interval = 0.1,
 	liquid_travel_dist = 2,
 })
@@ -422,7 +422,7 @@ ctf_ranged.simple_register_gun("ctf_ranged:sniper", {
 	rounds = 25,
 	range = 300,
 	min_range = 16,
-	damage = 120,
+	damage = 12,
 	fire_interval = 2,
 	liquid_travel_dist = 10,
 	rightclick_func = function(itemstack, user, pointed, ...)
@@ -443,7 +443,7 @@ ctf_ranged.simple_register_gun("ctf_ranged:sniper_magnum", {
 	rounds = 20,
 	range = 400,
 	min_range = 20,
-	damage = 160,
+	damage = 16,
 	fire_interval = 2,
 	liquid_travel_dist = 15,
 	rightclick_func = function(itemstack, user, pointed, ...)

@@ -117,7 +117,7 @@ local function landmine_explode(pos)
 					1,
 					{
 						damage_groups = {
-							fleshy = 150,
+							fleshy = 15,
 							landmine = 1
 						}
 					}

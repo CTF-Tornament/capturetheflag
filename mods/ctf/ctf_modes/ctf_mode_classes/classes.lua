@@ -7,13 +7,13 @@ local classes = {}
 
 local S = minetest.get_translator(minetest.get_current_modname())
 
-local class_list = {"knight", "ranged", "support", "hunter"}
+local class_list = {"knight", "ranged", "support"}
 local class_props = {
 	knight = {
 		name = "Knight",
 		color = "grey",
 		description = S("High HP class with a sword capable of short damage bursts"),
-		hp_max = 300,
+		hp_max = 30,
 		visual_size = vector.new(0.1, 0.05, 0.1),
 		items = {
 			"ctf_mode_classes:knight_sword",
@@ -61,20 +61,20 @@ local class_props = {
 			["ctf_melee:"] = "default_tool_steelsword.png^ctf_modebase_group.png",
 		},
 	},
-	hunter = {
-		name = "Hunter",
-		color = "red",
-		description = S("Melee/ranged class that hunts down a random enemy player.\n"..
-				"Both the hunter and their target can see each other's positions, with a few seconds delay. "..
-				"The hunter's damage is buffed against their target, and nerfed against everyone else. "..
-				"They heal upon killing their target"),
-		items = {
-			"ctf_melee:sword_steel",
-			"ctf_ranged:pistol_loaded",
-			"ctf_mode_classes:hunter_token",
-		},
-		disallowed_items = {}
-	}
+	-- hunter = {
+	-- 	name = "Hunter",
+	-- 	color = "red",
+	-- 	description = S("Melee/ranged class that hunts down a random enemy player.\n"..
+	-- 			"Both the hunter and their target can see each other's positions, with a few seconds delay. "..
+	-- 			"The hunter's damage is buffed against their target, and nerfed against everyone else. "..
+	-- 			"They heal upon killing their target"),
+	-- 	items = {
+	-- 		"ctf_melee:sword_steel",
+	-- 		"ctf_ranged:pistol_loaded",
+	-- 		"ctf_mode_classes:hunter_token",
+	-- 	},
+	-- 	disallowed_items = {}
+	-- }
 }
 
 minetest.register_on_mods_loaded(function()
@@ -147,7 +147,7 @@ ctf_melee.simple_register_sword("ctf_mode_classes:knight_sword", {
 	inventory_image = "default_tool_mesesword.png",
 	inventory_overlay = "ctf_modebase_special_item.png",
 	wield_image = "default_tool_mesesword.png",
-	damage_groups = {fleshy = 70},
+	damage_groups = {fleshy = 7},
 	full_punch_interval = 0.7,
 	rightclick_func = function(itemstack, user, pointed)
 		if ctf_settings.get(user, "ctf_mode_classes:simple_knight_activate") ~= "true" then
@@ -217,7 +217,7 @@ ctf_ranged.simple_register_gun("ctf_mode_classes:ranged_rifle", {
 	fire_sound = "ctf_ranged_rifle",
 	rounds = 0,
 	range = 150,
-	damage = 50,
+	damage = 5,
 	fire_interval = 0.8,
 	liquid_travel_dist = 4,
 	rightclick_func = function(itemstack, user, pointed)
@@ -319,8 +319,8 @@ ctf_healing.register_bandage("ctf_mode_classes:support_bandage", {
 	inventory_overlay = "ctf_modebase_special_item.png",
 	wield_image = "ctf_healing_bandage.png",
 	heal_percent = HEAL_PERCENT,
-	heal_min = 40,
-	heal_max = 50,
+	heal_min = 4,
+	heal_max = 5,
 	rightclick_func = function(itemstack, user, pointed)
 		if ctf_settings.get(user, "ctf_mode_classes:simple_support_activate") ~= "true" then
 		    local ctl = user:get_player_control()
@@ -392,7 +392,7 @@ function classes.update(player)
 	base_size = vector.new(base_size.x, base_size.y, base_size.z or base_size.x)
 
 	player:set_properties({
-		hp_max = class.hp_max or (minetest.PLAYER_MAX_HP_DEFAULT * 10),
+		hp_max = class.hp_max or minetest.PLAYER_MAX_HP_DEFAULT,
 		visual_size = vector.add(base_size, class.visual_size or vector.new()) or base_size
 	})
 
@@ -516,7 +516,7 @@ function classes.show_class_formspec(player)
 				(form_x/2)+0.6 - pad,
 				form_y-2.4,
 				class_prop.description,
-				(class_prop.hp_max or (minetest.PLAYER_MAX_HP_DEFAULT * 10)) / 10,
+				class_prop.hp_max or minetest.PLAYER_MAX_HP_DEFAULT,
 				class_prop.physics and class_prop.physics.speed and
 						"<img name=sprint_stamina_icon.png width=20 float=left> "..class_prop.physics.speed.."x Speed\n" or "",
 				class_prop.items_markup,
@@ -655,7 +655,7 @@ function classes.finish()
 	for _, player in pairs(minetest.get_connected_players()) do
 		classes.reset_class_cooldowns()
 
-		player:set_properties({hp_max = (minetest.PLAYER_MAX_HP_DEFAULT * 10), visual_size = vector.new(1, 1, 1)})
+		player:set_properties({hp_max = minetest.PLAYER_MAX_HP_DEFAULT, visual_size = vector.new(1, 1, 1)})
 		physics.remove(player:get_player_name(), "ctf_mode_classes:class_physics")
 	end
 end
