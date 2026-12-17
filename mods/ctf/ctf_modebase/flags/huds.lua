@@ -172,7 +172,7 @@ local function update_timer(pname)
 			player_timers[pname] = timeleft - 1
 
 			local text = string.format("%dm %ds left to capture", math.floor(timeleft / 60), math.floor(timeleft % 60))
-			local text2 = string.format("%dm %ds left \n for " .. pname .. " to capture", math.floor(timeleft / 60), math.floor(timeleft % 60))
+			local text2 = string.format(pname .. " capture time: %dm %ds", math.floor(timeleft / 60), math.floor(timeleft % 60))
 				if hud:exists(pname, "flag_timer") then
 					hud:change(pname, "flag_timer", {text = text})
 				end
@@ -206,7 +206,7 @@ function ctf_modebase.flag_huds.track_capturer(player, time)
 			if not hud:exists(member, "flag_timer_team") and not hud:exists(member, "flag_timer") then
 				hud:add(member, "flag_timer_team", {
 					hud_elem_type = "text",
-					position = {x = 0.91, y = 0.04},
+					position = {x = 0.5, y = 0},
 					alignment = {x = "center", y = "down"},
 					color = 0x22BB22,
 					text_scale = 2
