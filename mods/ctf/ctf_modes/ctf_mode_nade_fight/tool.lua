@@ -4,8 +4,8 @@ local fragdef_small = table.copy(minetest.registered_craftitems["ctf_grenades:fr
 fragdef_small.description = S("Firecracker (Hurts anyone near blast)")
 fragdef_small.image = "ctf_mode_nade_fight_firecracker_grenade.png"
 fragdef_small.explode_radius = 4
-fragdef_small.damage_max = 160
-fragdef_small.damage_min = 80
+fragdef_small.damage_max = 16
+fragdef_small.damage_min = 8
 fragdef_small.clock = 1.7
 
 local old_explode = fragdef_small.on_explode

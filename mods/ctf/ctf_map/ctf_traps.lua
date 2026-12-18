@@ -29,7 +29,7 @@ minetest.register_node("ctf_map:unwalkable_cobble", {
 --
 
 minetest.register_node("ctf_map:spike", {
-	description = S("Spike").."\n".."7 DPS",
+	description = S("Spike").."\n".."6 DPS",
 	drawtype = "plantlike",
 	tiles = {"ctf_map_spike.png"},
 	inventory_image = "ctf_map_spike.png",
@@ -38,7 +38,7 @@ minetest.register_node("ctf_map:spike", {
 	paramtype2 = "meshoptions",
 	sunlight_propagates = true,
 	walkable = false,
-	damage_per_second = 70,
+	damage_per_second = 6,
 	groups = {cracky=1, level=2},
 	selection_box = {
 		type = "fixed",
@@ -83,7 +83,7 @@ for _, team in ipairs(ctf_teams.teamlist) do
 			paramtype2 = "meshoptions",
 			sunlight_propagates = true,
 			walkable = false,
-			damage_per_second = 70,
+			damage_per_second = 6,
 			groups = {cracky=1, level=2},
 			drop = "ctf_map:spike",
 			selection_box = {

@@ -81,7 +81,7 @@ local fragdef = {
 	description = S("Frag grenade (Kills anyone near blast)"),
 	image = "grenades_frag.png",
 	explode_radius = 7.8,
-	damage_max = 260,
+	damage_max = 26,
 	damage_min = 0,
 	on_collide = function()
 		return true
