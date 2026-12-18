@@ -2,6 +2,21 @@ ctf_modebase.player = {}
 
 local S = minetest.get_translator(minetest.get_current_modname())
 
+function binoculars.update_player_property(player)
+	local new_zoom_fov = 84
+
+	if player:get_inventory():contains_item(
+			"main", "binoculars:binoculars") then
+		new_zoom_fov = 10
+	elseif minetest.is_creative_enabled(player:get_player_name()) then
+		new_zoom_fov = 15
+	end
+
+	if player:get_properties().zoom_fov ~= new_zoom_fov then
+		player:set_properties({zoom_fov = new_zoom_fov})
+	end
+end
+
 ctf_settings.register("auto_trash_stone_swords", {
 	type = "bool",
 	label = S("Auto-trash stone swords when you pick up a better sword"),

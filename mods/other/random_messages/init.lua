@@ -71,13 +71,9 @@ function random_messages.read_messages()
 		S("A medic and knight working together can wreak havoc on the enemy team(s)."),
 		S("Use /lb to see a list of bountied players you can kill for score."),
 		S("In the Nade Fight mode, you can team up with someone using the void grenade for easier kills."),
-		S("An alternative method to place markers is by (left/right) clicking while holding the zoom key (default: Z)."),
-		S("Use /mp <player> to send a marker to a specific teammate."),
 		S("Use /msg <playername> <message> to send a private message (PM) to another player."),
 		S("To check someone's league in all modes, use /league <player>"),
 		S("Use /leagues to list leagues and the placement needed to get to them."),
-		S("To place an HP marker, run /mhp or left/right click while holding the zoom key (default: Z)")
-		.. " " .. S("and looking at your feet."),
 		S("Use /map to print the current map name and its author."),
 		S("To check someone's ranking in all modes, use /rank mode:all <player_name>"),
 		S("Building a base with materials stronger than cobblestone, such as wood or reinforced cobble")

@@ -174,143 +174,87 @@ grenades.register_grenade("ctf_grenades:frag", fragdef)
 local sounds = {}
 local SMOKE_GRENADE_TIME = 30
 
-local register_smoke_grenade = function(name, description, image, damage)
-	grenades.register_grenade("ctf_grenades:"..name, {
-		description = description,
-		image = image,
-		on_collide = function()
-			return true
-		end,
-		on_explode = function(def, obj, pos, pname)
-			local player = minetest.get_player_by_name(pname)
-			if not player or not pos then return end
+grenades.register_grenade("ctf_grenades:smoke", {
+	description = S("Smoke grenade (Generates smoke around blast site)"),
+	image = "grenades_smoke_grenade.png",
+	on_collide = function()
+		return true
+	end,
+	on_explode = function(def, obj, pos, pname)
+		local player = minetest.get_player_by_name(pname)
+		if not player or not pos then return end
 
-			local pteam = ctf_teams.get(pname)
-			local duration_multiplier = 1
-			-- it gets multiplied with the default duration
+		local pteam = ctf_teams.get(pname)
 
-			if pteam then
-				for flagteam, team in pairs(ctf_map.current_map.teams) do
-					if not ctf_modebase.flag_captured[flagteam] and team.flag_pos then
-						local distance_from_flag = vector.distance(pos, team.flag_pos)
-						if distance_from_flag <= 15 and (damage or pteam == flagteam) then
-							minetest.chat_send_player(pname, S("You can't explode smoke grenades so close to a flag!"))
-							if player:get_hp() <= 0 then
-								-- Drop the nade at its explode point if the thrower is dead
-								-- Fixes https://github.com/MT-CTF/capturetheflag/issues/1160
-								minetest.add_item(pos, ItemStack("ctf_grenades:"..name))
-							else
-								-- Add the nade back into the thrower's inventory
-								player:get_inventory():add_item("main", "ctf_grenades:"..name)
-							end
-							return
-						elseif damage and distance_from_flag <= 26 then
-							duration_multiplier = 0.5
+		if pteam then
+			for flagteam, team in pairs(ctf_map.current_map.teams) do
+				if not ctf_modebase.flag_captured[flagteam] and team.flag_pos then
+					local distance_from_flag = vector.distance(pos, team.flag_pos)
+					if distance_from_flag <= 15 and pteam == flagteam then
+						minetest.chat_send_player(pname, S("You can't explode smoke grenades so close to a flag!"))
+						if player:get_hp() <= 0 then
+							-- Drop the nade at its explode point if the thrower is dead
+							-- Fixes https://github.com/MT-CTF/capturetheflag/issues/1160
+							minetest.add_item(pos, ItemStack("ctf_grenades:smoke"))
+						else
+							-- Add the nade back into the thrower's inventory
+							player:get_inventory():add_item("main", "ctf_grenades:smoke")
 						end
+						return
 					end
 				end
 			end
+		end
 
-			minetest.sound_play("grenades_glasslike_break", {
-				pos = pos,
-				gain = 1.0,
-				max_hear_distance = 32,
+		minetest.sound_play("grenades_glasslike_break", {
+			pos = pos,
+			gain = 1.0,
+			max_hear_distance = 32,
+		})
+
+		local hiss = minetest.sound_play("grenades_hiss", {
+			pos = pos,
+			gain = 1.0,
+			loop = true,
+			max_hear_distance = 32,
+		})
+		sounds[hiss] = true
+
+		minetest.after(SMOKE_GRENADE_TIME, function()
+			sounds[hiss] = nil
+			minetest.sound_stop(hiss)
+		end)
+
+		local particletexture = "grenades_smoke.png^[noalpha^[mask:grenades_smoke_mask.png"
+		for i = 0, 5, 1 do
+			minetest.add_particlespawner({
+				amount = 40,
+				time = SMOKE_GRENADE_TIME + 3,
+				minpos = vector.subtract(pos, 2),
+				maxpos = vector.add(pos, 2),
+				minvel = {x = 0, y = 2, z = 0},
+				maxvel = {x = 0, y = 3, z = 0},
+				minacc = {x = 1, y = 0.2, z = 1},
+				maxacc = {x = 1, y = 0.2, z = 1},
+				minexptime = 1,
+				maxexptime = 1,
+				minsize = 125,
+				maxsize = 140,
+				collisiondetection = false,
+				collision_removal = false,
+				vertical = false,
+				texture = particletexture,
 			})
-
-			local hiss = minetest.sound_play("grenades_hiss", {
-				pos = pos,
-				gain = 1.0,
-				loop = true,
-				max_hear_distance = 32,
-			})
-			sounds[hiss] = true
-			local stop = false
-			if damage then
-				local function damage_fn()
-					local thrower = minetest.get_player_by_name(pname)
-
-					if thrower then
-						for _, target in pairs(minetest.get_connected_players()) do
-							if vector.distance(target:get_pos(), pos) <= 6 then
-								local dname = target:get_player_name()
-								local dteam = ctf_teams.get(dname)
-								if dname ~= pname and dteam ~= pteam then
-									target:punch(thrower, 1, {
-										damage_groups = {
-											fleshy = 2,
-											grenade = 1,
-											poison_grenade = 1,
-										}
-									})
-								end
-							end
-						end
-					end
-
-					if not stop then
-						minetest.after(1, damage_fn)
-					end
-				end
-				damage_fn()
-			end
-
-			minetest.after(SMOKE_GRENADE_TIME * duration_multiplier, function()
-				sounds[hiss] = nil
-				minetest.sound_stop(hiss)
-				stop = true
-			end)
-
-			local p = "grenades_smoke.png^["
-			local particletexture
-			if pteam and damage then
-				particletexture = p .. "colorize:" .. ctf_teams.team[pteam].color .. ":76^[noalpha^[mask:grenades_smoke_mask.png"
-			else
-				particletexture = p .. "noalpha^[mask:grenades_smoke_mask.png"
-			end
-
-			for i = 0, 5, 1 do
-				minetest.add_particlespawner({
-					amount = 40,
-					time = (SMOKE_GRENADE_TIME * duration_multiplier) + (damage and 1 or 3),
-					minpos = vector.subtract(pos, 2),
-					maxpos = vector.add(pos, 2),
-					minvel = {x = 0, y = 2, z = 0},
-					maxvel = {x = 0, y = 3, z = 0},
-					minacc = {x = 1, y = 0.2, z = 1},
-					maxacc = {x = 1, y = 0.2, z = 1},
-					minexptime = 1,
-					maxexptime = 1,
-					minsize = 125,
-					maxsize = 140,
-					collisiondetection = false,
-					collision_removal = false,
-					vertical = false,
-					texture = particletexture,
-				})
-			end
-		end,
-		particle = {
-			image = "grenades_smoke.png".. (damage and "^[multiply:#00ff00" or ""),
-			life = 1,
-			size = 4,
-			glow = 0,
-			interval = 0.3,
-		}
-	})
-end
-
-register_smoke_grenade(
-	"smoke",
-	S("Smoke grenade (Generates smoke around blast site)"),
-	"grenades_smoke_grenade.png",
-	false
-)
-register_smoke_grenade(
-	"poison",
-	S("Poison grenade (Generates poisonous smoke around blast site)"),
-	"grenades_smoke_grenade.png^[multiply:#00ff00",
-	true
-)
+		end
+	end,
+	particle = {
+		image = "grenades_smoke.png",
+		life = 1,
+		size = 4,
+		glow = 0,
+		interval = 0.3,
+	}
+})
 
 ctf_api.register_on_match_end(function()
 	for sound in pairs(sounds) do

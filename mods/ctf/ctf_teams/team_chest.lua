@@ -20,7 +20,6 @@ local item_value = {
 	["default:pick_mese"              ] = 6,
 	["ctf_healing:medkit"             ] = 6,
 	["default:axe_mese"               ] = 6,
-	["ctf_grenades:poison"                ] = 5,
 	["ctf_ranged:rifle_loaded"        ] = 5,
 	["ctf_ranged:smg_loaded"          ] = 5,
 	["ctf_ranged:rifle"               ] = 4,

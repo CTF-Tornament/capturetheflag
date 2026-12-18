@@ -747,17 +747,6 @@ Depending on the database used, such as `redis` or `modstorage/default` defines 
 * `player` *PlayerObj*: Player(Healer)
 * `patient` *PlayerObj*: Patient
 
-#### `ctf_modebase.markers.add(pname, msg, pos, no_notify, specific_player)`
-* `pname` *string*: Player name
-* `msg` *string*: Message
-* `pos` *Position*: Position to put marker at
-* `no_notify` *boolean*: If `false`, informs teammates about placed marker in chat.
-* `specific_player` *string*: Marker placed for a  specific player.
-
-#### `ctf_modebase.markers.remove(pname, no_notify)`
-* `pname` *string*: Player name
-* `no_notify` *boolean*: If `false`, informs teammates about removed marker in chat.
-
 #### `ctf_modebase.map_chosen(map)`
 * `map` *MapDef*: Map chosen to be played.
 
