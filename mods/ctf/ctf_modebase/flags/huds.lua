@@ -230,26 +230,8 @@ function ctf_modebase.flag_huds.track_capturer(player, time)
 			end
 		end
 		for enemies in ipairs(core.get_connected_players()) do
-			local teams = ctf_teams.online_players
 			if not hud:exists(enemies, "flag_timer_enemy") and enemy_team[enemies] then
 				hud:add(enemies, "flag_timer_enemy", {
-					hud_elem_type = "text",
-					position = {x = 0.93, y = 0.04},
-					alignment = {x = "center", y = "down"},
-					color = 0xBB2222,
-					text_scale = 1
-				})
-			end
-			if not hud:exists(enemies, "flag_timer_enemy_1") and not teams[enemies] then
-				hud:add(enemies, "flag_timer_enemy_1", {
-					hud_elem_type = "text",
-					position = {x = 0.93, y = 0.04},
-					alignment = {x = "center", y = "down"},
-					color = 0xBB2222,
-					text_scale = 1
-				})
-			elseif hud:exists(enemies, "flag_timer_enemy_2") and not teams[enemies] then
-				hud:add(enemies, "flag_timer_enemy_2", {
 					hud_elem_type = "text",
 					position = {x = 0.93, y = 0.04},
 					alignment = {x = "center", y = "down"},
