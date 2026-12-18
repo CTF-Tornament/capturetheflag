@@ -196,17 +196,7 @@ end
 
 function ctf_modebase.flag_huds.track_capturer(player, time)
 	player = PlayerName(player)
-	local team_name = ctf_teams.get(player)
-	local pteam = ctf_teams.online_players[team_name].players
-	local enemy_team = {}
-	for opponents, data in pairs(ctf_teams.online_players) do
-		if opponents ~= team_name then
-			for name in pairs(data.players) do
-				local player = minetest.get_player_by_name(name)
-				table.insert(enemy_team, player)
-			end
-		end
-	end
+
 	if not player_timers[player] then
 		player_timers[player] = time + 1
 
@@ -229,18 +219,6 @@ function ctf_modebase.flag_huds.track_capturer(player, time)
 				})
 			end
 		end
-		for enemies in ipairs(core.get_connected_players()) do
-			if not hud:exists(enemies, "flag_timer_enemy") and enemy_team[enemies] then
-				hud:add(enemies, "flag_timer_enemy", {
-					hud_elem_type = "text",
-					position = {x = 0.93, y = 0.04},
-					alignment = {x = "center", y = "down"},
-					color = 0xBB2222,
-					text_scale = 1
-				})
-			end
-		end
-
 
 		update_timer(player)
 	else
