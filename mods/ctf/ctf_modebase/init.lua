@@ -38,6 +38,17 @@ ctf_modebase = {
 
 	--flag_captured[Team name] = true if captured, otherwise nil
 	flag_captured        = {},
+
+	-- Choose who can see a player's nametag, defaults to their teammates
+	--
+	-- return {playername = <x>, playername2 = <x>, ...}
+	--
+	-- x: `"1"` for full nametag, `"2"` for symbol, or `true` to use the player setting for it
+	get_allowed_nametag_observers = function(player)
+		local pteam = ctf_teams.get(player)
+
+		return table.copy(ctf_teams.online_players[pteam].players)
+	end
 }
 
 ctf_gui.init()
@@ -100,6 +111,7 @@ minetest.register_on_mods_loaded(function()
 			player:override_day_night_ratio(0)
 
 			player:set_hp(20)
+			player:set_nametag_attributes({color = {a = 0, r = 255, g = 255, b = 255}, text = ""})
 		end)
 	elseif ctf_core.settings.server_mode == "play" then
 		ctf_modebase.start_new_match(0)

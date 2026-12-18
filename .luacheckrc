@@ -13,7 +13,7 @@ globals = {
 
 	"dropondie", "grenades",
 
-	"chatcmdbuilder", "crafting", "hpbar", "random_messages",
+	"chatcmdbuilder", "crafting", "hpbar", "playertag", "random_messages",
 	"skybox", "throwable_snow", "worldedit", "filter",
 
 	"default", "doors", "player_api", "sfinv", "binoculars", "bucket",
@@ -43,6 +43,7 @@ exclude_files = {
 	"mods/other/lib_chatcmdbuilder",
 	"mods/other/email",
 	"mods/other/select_item",
+	"mods/other/wield3d",
 }
 
 read_globals = {

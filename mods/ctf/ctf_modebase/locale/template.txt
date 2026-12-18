@@ -137,6 +137,7 @@ Vote yes=
 Vote no=
 Vote third party=
 Loading Map=
+Controls what style of nametag to use for teammates.=
 killed you for=
 points!=
 The match hasn't started yet!=
