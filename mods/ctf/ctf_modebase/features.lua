@@ -4,114 +4,33 @@ local loading_screen_time
 
 local S = minetest.get_translator(minetest.get_current_modname())
 
-local function supports_observers(x)
-	if x then
-		if x.object then x = x.object end
-
-		if x.get_observers and x:get_pos() then
-			return true
-		end
+local nametags_hidden = false
+local function set_player_nametag_color(player, color)
+	if nametags_hidden then
+		color = {a = 0, r = 255, g = 255, b = 255}
+	else
+		color = color or "#ffffff"
 	end
 
-	return false
+	player:set_nametag_attributes({
+		color = color,
+		text = player:get_player_name(),
+	})
 end
 
-local function update_playertag(player, t, nametag, team_nametag, symbol_nametag)
-	if not      supports_observers(nametag.object) or
-	   not supports_observers(team_nametag.object) or
-	   not supports_observers(symbol_nametag.object)
-	then
-		return
-	end
+local function set_nametags_hidden(hidden)
+	nametags_hidden = hidden
 
-	local entity_players = {}
-	local nametag_players = ctf_modebase.get_allowed_nametag_observers(player)
-	local symbol_players = {}
-	nametag_players[player:get_player_name()] = nil
-
-	for n, extra in pairs(table.copy(nametag_players)) do
-		local setting = extra
-
-		if setting == true then
-			setting = ctf_settings.get(minetest.get_player_by_name(n), "teammate_nametag_style")
-		end
-
-		if setting == "3" then
-			nametag_players[n] = nil
-		elseif setting == "2" then
-			symbol_players[n] = true
-			nametag_players[n] = nil
-		end
-	end
-
-	for k, v in ipairs(minetest.get_connected_players()) do
-		local n = v:get_player_name()
-		if not nametag_players[n] then
-			entity_players[n] = true
-		end
-	end
-
-		   nametag.object:set_observers(entity_players )
-	  team_nametag.object:set_observers(nametag_players)
-	symbol_nametag.object:set_observers(symbol_players )
-end
-
-local tags_hidden = false
-local update_timer = false
-function ctf_modebase.update_playertags(time)
-	if not update_timer and not tags_hidden then
-		update_timer = true
-		minetest.after(time or 1.2, function()
-			update_timer = false
-			for _, p in pairs(minetest.get_connected_players()) do
-				local t = ctf_teams.get(p)
-				local playertag = playertag.get(p)
-
-				if playertag then
-					local team_nametag = playertag.nametag_entity
-					local nametag = playertag.entity
-					local symbol_entity = playertag.symbol_entity
-
-					if t and nametag and team_nametag and symbol_entity then
-						update_playertag(p, t, nametag, team_nametag, symbol_entity)
-					end
-				end
-			end
-		end)
-	end
-end
-
-local PLAYERTAGS_OFF = false
-local PLAYERTAGS_ON = true
-local function set_playertags_state(state)
-	if state == PLAYERTAGS_ON and tags_hidden then
-		tags_hidden = false
-
-		ctf_modebase.update_playertags(0)
-	elseif state == PLAYERTAGS_OFF and not tags_hidden then
-		tags_hidden = true
-
-		for _, p in pairs(minetest.get_connected_players()) do
-			local playertag = playertag.get(p)
-
-			if ctf_teams.get(p) and playertag then
-				local team_nametag = playertag.nametag_entity
-				local nametag = playertag.entity
-				local symbol_entity = playertag.symbol_entity
-
-				if supports_observers(nametag) and supports_observers(team_nametag) and supports_observers(symbol_entity) then
-					 team_nametag.object:set_observers({})
-					symbol_entity.object:set_observers({})
-					      nametag.object:set_observers({})
-				end
-			end
-		end
+	for _, player in pairs(minetest.get_connected_players()) do
+		local team = ctf_teams.get(player)
+		local team_def = team and ctf_teams.team[team]
+		set_player_nametag_color(player, team_def and team_def.color)
 	end
 end
 
 local old_announce = ctf_modebase.map_chosen
 function ctf_modebase.map_chosen(map, ...)
-	set_playertags_state(PLAYERTAGS_OFF)
+	set_nametags_hidden(true)
 
 	mapload_huds:clear_all()
 
@@ -158,17 +77,6 @@ function ctf_modebase.map_chosen(map, ...)
 
 	return old_announce(map, ...)
 end
-
-ctf_settings.register("teammate_nametag_style", {
-	type = "list",
-	description = S("Controls what style of nametag to use for teammates."),
-	list = {"Minetest Nametag: Full", "Minetest Nametag: Symbol", "Entity Nametag"},
-	default = "1",
-	on_change = function(player, new_value)
-		minetest.log("action", "Player "..player:get_player_name().." changed their nametag setting")
-		ctf_modebase.update_playertags()
-	end
-})
 
 ctf_modebase.features = function(rankings, recent_rankings)
 
@@ -576,7 +484,7 @@ return {
 
 			minetest.after(math.max(0, LOADING_SCREEN_TARGET_TIME - total_time), function()
 				mapload_huds:clear_all()
-				set_playertags_state(PLAYERTAGS_ON)
+				set_nametags_hidden(false)
 
 				ctf_modebase.build_timer.start()
 			end)
@@ -716,7 +624,7 @@ return {
 		local tcolor = ctf_teams.team[pteam].color
 
 		ctf_modebase.remove_immunity(pname)
-		playertag.set(player, playertag.TYPE_BUILTIN, tcolor)
+		set_player_nametag_color(player, tcolor)
 
 		local text = " has taken the flag"
 		if many_teams then
@@ -755,11 +663,7 @@ return {
 
 		ctf_modebase.flag_huds.untrack_capturer(pname)
 
-		playertag.set(player, playertag.TYPE_ENTITY)
-
-		if player.set_observers then
-			ctf_modebase.update_playertags()
-		end
+		set_player_nametag_color(player, tcolor)
 
 		drop_flag(pteam)
 	end,
@@ -768,11 +672,7 @@ return {
 		local pteam = ctf_teams.get(pname)
 		local tcolor = ctf_teams.team[pteam].color
 
-		playertag.set(player, playertag.TYPE_ENTITY)
-
-		if player.set_observers then
-			ctf_modebase.update_playertags()
-		end
+		set_player_nametag_color(player, tcolor)
 
 		celebrate_team(pteam)
 
@@ -902,11 +802,7 @@ return {
 
 		recent_rankings.set_team(player, new_team)
 
-		playertag.set(player, playertag.TYPE_ENTITY)
-
-		if player.set_observers then
-			ctf_modebase.update_playertags()
-		end
+		set_player_nametag_color(player, ctf_teams.team[new_team].color)
 
 		tp_player_near_flag(player)
 	end,
@@ -924,6 +820,8 @@ return {
 		recent_rankings.on_leaveplayer(pname)
 	end,
 	on_dieplayer = function(player, reason)
+		set_player_nametag_color(player, "#616161")
+
 		if not ctf_modebase.match_started then return end
 
 		-- punch is handled in on_punchplayer
@@ -936,6 +834,10 @@ return {
 		end
 	end,
 	on_respawnplayer = function(player)
+		local team = ctf_teams.get(player)
+		local team_def = team and ctf_teams.team[team]
+		set_player_nametag_color(player, team_def and team_def.color)
+
 		tp_player_near_flag(player)
 	end,
 	get_chest_access = function(pname)

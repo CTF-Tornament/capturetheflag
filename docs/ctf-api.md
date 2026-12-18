@@ -190,21 +190,6 @@ This mod shows an HP bar over the players head.
 ### lib_chatcmdbuilder
 This mod allows to easily create complex chat commands with no pattern matching. The API documentation is [here](https://github.com/rubenwardy/ChatCmdBuilder/blob/master/README.md)
 
-## playertag
-This mod hides the existing tags, and adds entity based tags that are only as visible as the player.
-#### `playertag.set(player, type, color, extra)`
-* `player` *PlayerObj*: Player the nametag will be associated with.
-* `type` *integer*: By default set it as `playertag.TYPE_ENTITY`
-* `color` *Color*: The color of the text.
-* `extras` *table*: (Optional) field.
-* returns a table consisting of lua entities, `{entity:, nametag_entity:, symbol_entity:}`
-
-#### `playertag.get(player)`
-* `player` *PlayerObj*: Player the nametag will be associated with.
-* returns a table consisting of lua entities, `{entity:, nametag_entity:, symbol_entity:}`
-#### `playertag.get_all()`
-* returns the entire players table.
-
 ## poison_water
 This mod adds posionous water to the game. Poisonous water is a liquid that causes damage to entities standing in it. No APIs are exposed by this mod.
 
@@ -263,9 +248,6 @@ This mod, allows snow balls to be thrown at other players as projectiles.
 * `thrower` *PlayerObj*: Player who threw the snow.
 *  `player` *PlayerObj*: Player on whom it hit.
 Override this function, if you want to change what happens on snow hit.
-
-## wield3d
-This mod makes hand wielded items visible to other players. No APIs are exposed by this mod.
 
 # ctf
 The main engine of Capture The Flag game. The following folder consists of the collection of mods, which powers the entire game.
@@ -680,9 +662,6 @@ Depending on the database used, such as `redis` or `modstorage/default` defines 
 *  Remove immunity and return true if it's respawn immunity, return false otherwise.
 * `pname` *string*: Player name
 * returns *boolean*
-
-#### `ctf_modebase.update_playertags(time)`
-???
 
 #### `ctf_modebase.map_chosen(map, ...)`
 * `map` *MapDef*: Map
