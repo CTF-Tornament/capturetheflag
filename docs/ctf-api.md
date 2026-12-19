@@ -579,6 +579,52 @@ No APIs exposed in this mod.
 #### `ctf_teams.register_on_allocplayer(func)`
 * `func` *Function*: function to be executed after allocating a team to player.
 
+## ctf_rankings
+
+#### `ctf_rankings:init()`
+* returns `rankings()`
+
+#### `ctf_rankings.register_on_rank_reset(func)`
+* `func` *Function*: function to be executed after ranking reset.
+
+#### `ctf_rankings.update_league(player)`
+* `player` *PlayerObj*: Player
+
+### Rankings() object.
+Depending on the database used, such as `redis` or `modstorage/default` defines common interface to handle with database.
+
+#### `rankings:get(pname)`
+* `pname` *string*: Player name
+* returns `rank_str` *string*
+
+#### `rankings:set(pname,newrankings, erase_unset)`
+* `pname` *string*: Player name
+* `newrankings` *string* New rankings of player
+* `erase_unset` *boolean* ???
+* returns `rank_str` *string*
+
+#### `rankings:add(pname,score)
+* `pname` *string*: Player name
+* `score` *number*: Score
+
+#### `rankings:del(pname)`
+* `pname` *string*: Player name
+
+#### `rankings.top:new()`
+* returns ???
+
+#### `rankings.top:set(player,score)`
+* `player` *string*: Player name
+* `score` *number*: Score
+
+#### `rankings.top:get_place(player)`
+* `player` *string*: Player name
+* returns `place` *integer*
+
+#### `rankings.top:get_top(count)`
+* `count` *integer*: Count of no of players.
+* returns `list(string)` of players whose rank is less than `count`
+
 ## ctf_modebase
 
 #### `ctf_modebase.bounties.claim(player, killer)`
@@ -687,6 +733,9 @@ No APIs exposed in this mod.
 #### `ctf_modebase.features.on_respawnplayer(player)`
 * `player` *PlayerObj*: Player
 
+#### `ctf_modebase.features.get_chest_access(pname)`
+* `pname` *string*: Player name
+
 #### `ctf_modebase.features.on_punchplayer = function(player, hitter, damage, _, tool_capabilities)`
 * `player` *PlayerObj*: Player
 * `hitter` *PlayerObj*: Hitter
@@ -734,7 +783,6 @@ No APIs exposed in this mod.
 * returns *boolean*
 
 #### `ctf_modebase.recent_rankings.add(player,amounts,no_hud)`
-* Match-only statistics; they reset at the end of each match and are not persistent player ranks.
 * `player` *PlayerObj*: Player
 * `amounts` *list(table(string,integer))*:
 * `no_hud` *boolean*: If *true* then no hud will be shown.
@@ -848,7 +896,7 @@ No APIs exposed in this mod.
 * If flag has been captured, then remove the skip vote timer and end the match.
 
 #### `ctf_modebase.summary.get(prev)`
-* `prev` *boolean*: Whether to show the previous match's stats.
+* `prev` *boolean*: Whether previous rankings to be shown.
 * Returns a `table` with the relevant match summary.
 
 #### `ctf_modebase.summary.set_winner(i)`

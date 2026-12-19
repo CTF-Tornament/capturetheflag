@@ -50,11 +50,18 @@ function random_messages.read_messages()
 		S("Trapping team mates on purpose is strictly against the rules and you will be kicked immediately."),
 		S("Help your team claim victory by storing extra weapons in the team chest, and never taking more than you need."),
 		S("Excessive spawn-killing is a direct violation of the rules - appropriate punishments will be given."),
+		S("Use /r to check your rank and other statistics."),
+		S("Use /r <playername> to check the rankings of another player."),
 		S("Use bandages on team-mates to heal them by 3-4 HP if their health is below 15 HP."),
 		S("Use /m to add a team marker at pointed location, that's visible only to team-mates."),
 		S("Use /summary (or /s) to check scores of the current match and the previous match."),
 		S("Strengthen your team by capturing enemy flags."),
 		S("Hitting your enemy does more damage than not hitting them."),
+		S("Use /top50 command to see the leaderboard."),
+		S("Use /top50 <mode:technical modename> to see the leaderboard on another mode.")
+		.. " " .. S("For example: /top50 mode:nade_fight."),
+		S("To check someone's rank on another mode, use /r <mode:technical modename> <playername>.")
+		.. " " .. S("For example: /r mode:nade_fight randomplayer."),
 		S("To check someone's team use /team player <player_name>."),
 		S("To check all team members use /team."),
 		S("You can capture multiple enemy flags at once!"),
@@ -65,7 +72,10 @@ function random_messages.read_messages()
 		S("Use /lb to see a list of bountied players you can kill for score."),
 		S("In the Nade Fight mode, you can team up with someone using the void grenade for easier kills."),
 		S("Use /msg <playername> <message> to send a private message (PM) to another player."),
+		S("To check someone's league in all modes, use /league <player>"),
+		S("Use /leagues to list leagues and the placement needed to get to them."),
 		S("Use /map to print the current map name and its author."),
+		S("To check someone's ranking in all modes, use /rank mode:all <player_name>"),
 		S("Building a base with materials stronger than cobblestone, such as wood or reinforced cobble")
 		.. ", " .. S("keeps your flag safer."),
 	}

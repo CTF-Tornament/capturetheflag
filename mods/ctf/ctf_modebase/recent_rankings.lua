@@ -1,9 +1,55 @@
-ctf_modebase.recent_rankings = function()
+ctf_modebase.recent_rankings = function(rankings)
 
 local rankings_players = {}
 local rankings_teams = {}
 
+-- Used when ctf_core.settings.buffer_ranking_writes > 0
+local ranking_timer = nil
+
+-- Used when ctf_core.settings.buffer_ranking_writes > 0
+local write_queue = {}
+
+local function write_rankings()
+	assert(ctf_core.settings.buffer_ranking_writes ~= -1, "write_rankings() called when ctf_buffer_ranking_writes is -1")
+
+	minetest.log("action", "Writing recent_rankings to backend..")
+
+	if ctf_core.settings.buffer_ranking_writes == 0 then
+		write_queue = rankings_players
+	end
+
+	for player, stats in pairs(write_queue) do
+		local pstats = {}
+
+		for stat, amount in pairs(stats) do
+			if stat:sub(1, 1) ~= "_" and amount > 0 then
+				pstats[stat] = amount
+			end
+		end
+
+		rankings:add(player, pstats)
+	end
+
+	if ctf_core.settings.buffer_ranking_writes > 0 then
+		ranking_timer = nil
+		write_queue = {}
+	end
+end
+
+if ctf_core.settings.buffer_ranking_writes > -1 then
+	core.register_on_shutdown(function()
+		write_rankings()
+	end)
+end
+
 return {
+	get_last_updated = function()
+		if ranking_timer then
+			return core.get_us_time() / 1e6 - ranking_timer
+		else
+			return 0
+		end
+	end,
 	add = function(player, amounts, no_hud)
 		player = PlayerName(player)
 
@@ -16,12 +62,23 @@ return {
 			hud_events.new(player, {text = hud_text:sub(1, -4)})
 		end
 
-		rankings_players[player] = rankings_players[player] or {}
+		if not rankings_players[player] then
+			rankings_players[player] = {}
+		end
+
+		if ctf_core.settings.buffer_ranking_writes > 0
+		and not write_queue[player] then
+			write_queue[player] = {}
+		end
 
 		local team = rankings_players[player]._team
 
 		for stat, amount in pairs(amounts) do
 			rankings_players[player][stat] = (rankings_players[player][stat] or 0) + amount
+
+			if ctf_core.settings.buffer_ranking_writes > 0 then
+				write_queue[player][stat] = (write_queue[player][stat] or 0) + amount
+			end
 
 			if team then
 				rankings_teams[team][stat] = (rankings_teams[team][stat] or 0) + amount
@@ -31,6 +88,15 @@ return {
 			end
 		end
 
+		if ctf_core.settings.buffer_ranking_writes == -1 then
+			rankings:add(player, amounts)
+		elseif ctf_core.settings.buffer_ranking_writes > 0 then
+			if not ranking_timer then
+				ranking_timer = core.get_us_time() / 1e6
+			elseif core.get_us_time() / 1e6 - ranking_timer >= ctf_core.settings.buffer_ranking_writes then
+				write_rankings()
+			end
+		end
 	end,
 	get = function(player)
 		player = PlayerName(player)
@@ -74,6 +140,10 @@ return {
 		end
 	end,
 	on_match_end = function()
+		if ctf_core.settings.buffer_ranking_writes > -1 then
+			write_rankings()
+		end
+
 		rankings_players = {}
 		rankings_teams = {}
 	end,

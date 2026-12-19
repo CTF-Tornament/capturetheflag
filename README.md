@@ -52,6 +52,16 @@ Note that downloading from ContentDB will probably delete any existing CTF folde
 
 * [!] You should host your server using the `dummy` backend if it's not in mapedit mode, this will prevent Luanti from writing the map to disk, which speeds up map operations (and general server speed as a result) a lot, especially on HDDs.
 
+### For public servers:
+* Storing rankings using the `redis` backend, all steps are required:
+  * Install redis, luarocks, and luaredis (Ubuntu)
+    * `sudo apt install luarocks redis`
+    * `sudo luarocks install luaredis`
+  * Add `ctf_rankings` to your `secure.trusted_mods`
+	* Make sure you don't add any malicious mods to your server. **It is possible they can breach the sandbox through `ctf_rankings` when it is a trusted mod**
+  * Run something like this when starting your server: `(cd minetest/worlds/yourworld && redis-server) | <command to launch your minetest server>`
+    * If you run your Minetest server using a system service it is recommended to run redis-server on a seperate service, with the Minetest service depending upon it
+
 ## Starting a game (GUI instructions)
 * Create a new `singlenode` world
 * Turn on `Enable Damage` and `Host Server`, turn off `Creative Mode`, *memorize* your port

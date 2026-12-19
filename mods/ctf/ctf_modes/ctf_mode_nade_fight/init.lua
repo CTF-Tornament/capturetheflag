@@ -1,4 +1,4 @@
-local SUMMARY_STATS = {
+local RANKLIST = {
 	_sort = "score",
 	"score",
 	"flag_captures", "flag_attempts",
@@ -8,8 +8,9 @@ local SUMMARY_STATS = {
 	"reward_given_to_enemy"
 }
 
-local recent_rankings = ctf_modebase.recent_rankings()
-local features = ctf_modebase.features(recent_rankings)
+local rankings = ctf_rankings:init(RANKLIST)
+local recent_rankings = ctf_modebase.recent_rankings(rankings)
+local features = ctf_modebase.features(rankings, recent_rankings)
 
 local tool = ctf_core.include_files("tool.lua")
 
@@ -72,8 +73,9 @@ ctf_modebase.register_mode("nade_fight", {
 		"default:cobble 80", "default:wood 80", "ctf_map:damage_cobble 20", "ctf_map:reinforced_cobble 20",
 		"default:torch 30", "ctf_teams:door_steel 2",
 	},
+	rankings = rankings,
 	recent_rankings = recent_rankings,
-	summary_ranks = SUMMARY_STATS,
+	summary_ranks = RANKLIST,
 	build_timer = 60 * 2,
 
 	is_bound_item = function(_, name)
@@ -110,6 +112,7 @@ ctf_modebase.register_mode("nade_fight", {
 	on_flag_drop = features.on_flag_drop,
 	on_flag_capture = features.on_flag_capture,
 	on_flag_rightclick = function() end,
+	get_chest_access = features.get_chest_access,
 	can_punchplayer = features.can_punchplayer,
 	on_punchplayer = function(player, hitter, damage, unneeded, tool_capabilities, ...)
 		if tool.holed[player:get_player_name()] then

@@ -64,6 +64,7 @@ ctf_core.include_files(
 	"register.lua",
 	"map_catalog.lua",
 	"map_catalog_show.lua",
+	"ranking_commands.lua",
 	"summary.lua",
 	"player.lua",
 	"immunity.lua",
@@ -81,7 +82,6 @@ ctf_core.include_files(
 	"mode_vote.lua",
 	"skip_vote.lua",
 	"recent_rankings.lua",
-	"score_commands.lua",
 	--"bounty_algo.lua",
 	"features.lua"
 )
@@ -89,7 +89,31 @@ ctf_core.include_files(
 minetest.register_on_mods_loaded(function()
 	table.sort(ctf_modebase.modelist)
 
-	if ctf_core.settings.server_mode == "play" then
+	if ctf_rankings.do_reset then
+		minetest.register_on_joinplayer(function(player)
+			skybox.clear(player)
+
+			player:set_moon({
+				visible = false
+			})
+			player:set_sun({
+				visible = false
+			})
+			player:set_clouds({
+				density = 0
+			})
+
+			player:hud_set_flags({
+				crosshair = false,
+				wielditem = false,
+			})
+
+			player:override_day_night_ratio(0)
+
+			player:set_hp(20)
+			player:set_nametag_attributes({color = {a = 0, r = 255, g = 255, b = 255}, text = ""})
+		end)
+	elseif ctf_core.settings.server_mode == "play" then
 		ctf_modebase.start_new_match(0)
 	end
 
