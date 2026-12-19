@@ -38,13 +38,6 @@ local item_value = {
 
 local S = minetest.get_translator(minetest.get_current_modname())
 
-local function get_chest_access(name)
-	local current_mode = ctf_modebase:get_current_mode()
-	if not current_mode then return false, false end
-
-	return current_mode.get_chest_access(name)
-end
-
 function ctf_teams.is_allowed_in_team_chest(listname, stack, player)
 	if listname == "helper" then
 		return false
@@ -102,7 +95,6 @@ for _, team in ipairs(ctf_teams.teamlist) do
 
 			local inv = meta:get_inventory()
 			inv:set_size("main", 10 * 7)
-			--inv:set_size("pro", 4 * 7)
 			inv:set_size("helper", 1 * 1)
 		end
 
@@ -130,30 +122,9 @@ for _, team in ipairs(ctf_teams.teamlist) do
 				"list[current_player;main;1,9.08;8,3;8]",
 			}, "")
 
-			-- local reg_access
-
-			-- if not flag_captured then
-			-- 	reg_access = get_chest_access(name)
-			-- else
-			-- 	reg_access = true
-			-- end
-
-			-- if reg_access ~= true then
-			-- 	formspec = formspec .. "label[0.75,3;" ..
-			-- 		minetest.formspec_escape(minetest.wrap_text(
-			-- 			reg_access or S("You aren't allowed to access the team chest"),
-			-- 			60
-			-- 		)) ..
-			-- 	"]"
-
-			-- 	minetest.show_formspec(name, "ctf_teams:no_access", formspec)
-			-- 	return
-			-- end
-
 			local chestinv = "nodemeta:" .. pos.x .. "," .. pos.y .. "," .. pos.z
 
-			 formspec = formspec .. "list[" .. chestinv .. ";main;0,0.3;10,7;]" 
-			 	--"background[6,-0.2;4.15,7.7;ctf_map_pro_section.png;false]"
+			formspec = formspec .. "list[" .. chestinv .. ";main;0,0.3;10,7;]"
 
 			formspec = formspec ..
 				"listring[" .. chestinv ..";main]" ..
@@ -175,29 +146,18 @@ for _, team in ipairs(ctf_teams.teamlist) do
 				return 0
 			end
 
-			local reg_access = get_chest_access(name)
-
-			reg_access = true
-
-			if reg_access == true then
-				if to_list == "helper" then
-					-- handle move & overflow
-					local chestinv = minetest.get_inventory({type = "node", pos = pos})
-					local playerinv = player:get_inventory()
-					local stack = chestinv:get_stack(from_list, from_index)
-					local leftover = playerinv:add_item("main", stack)
-					local n_stack = stack
-					n_stack:set_count(stack:get_count() - leftover:get_count())
-					chestinv:remove_item("helper", stack)
-					chestinv:remove_item("pro", n_stack)
-					return 0
-				elseif from_list == "helper" then
-					return 0
-				else
-					return count
-				end
-			else
+			if to_list == "helper" then
+				-- handle move & overflow
+				local chestinv = minetest.get_inventory({type = "node", pos = pos})
+				local playerinv = player:get_inventory()
+				local stack = chestinv:get_stack(from_list, from_index)
+				playerinv:add_item("main", stack)
+				chestinv:remove_item("helper", stack)
 				return 0
+			elseif from_list == "helper" then
+				return 0
+			else
+				return count
 			end
 		end
 
@@ -217,27 +177,17 @@ for _, team in ipairs(ctf_teams.teamlist) do
 				return 0
 			end
 
-			local reg_access = get_chest_access(name)
-
-
-			reg_access = true
-
-
-			if reg_access == true then
-				local chestinv = minetest.get_inventory({type = "node", pos = pos})
-				if chestinv:room_for_item("main", stack) then
-					return stack:get_count()
-				else
-					-- handle overflow
-					local playerinv = player:get_inventory()
-					local leftovers = chestinv:add_item("main", stack)
-					local leftover = chestinv:add_item("main", leftovers)
-					local n_stack = stack
-					n_stack:set_count(stack:get_count() - leftover:get_count())
-					playerinv:remove_item("main", n_stack)
-					return 0
-				end
+			local chestinv = minetest.get_inventory({type = "node", pos = pos})
+			if chestinv:room_for_item("main", stack) then
+				return stack:get_count()
 			else
+				-- handle overflow
+				local playerinv = player:get_inventory()
+				local leftovers = chestinv:add_item("main", stack)
+				local leftover = chestinv:add_item("main", leftovers)
+				local n_stack = stack
+				n_stack:set_count(stack:get_count() - leftover:get_count())
+				playerinv:remove_item("main", n_stack)
 				return 0
 			end
 		end
@@ -262,15 +212,7 @@ for _, team in ipairs(ctf_teams.teamlist) do
 				return 0
 			end
 
-			local reg_access = get_chest_access(name)
-
-			reg_access = true
-
-			if reg_access == true then
-				return stack:get_count()
-			else
-				return 0
-			end
+			return stack:get_count()
 		end
 
 

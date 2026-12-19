@@ -1,4 +1,4 @@
-local RANKLIST = {
+local SUMMARY_STATS = {
 	_sort = "score",
 	"score",
 	"flag_captures", "flag_attempts",
@@ -8,9 +8,8 @@ local RANKLIST = {
 	"reward_given_to_enemy"
 }
 
-local rankings = ctf_rankings:init(RANKLIST)
-local recent_rankings = ctf_modebase.recent_rankings(rankings)
-local features = ctf_modebase.features(rankings, recent_rankings)
+local recent_rankings = ctf_modebase.recent_rankings()
+local features = ctf_modebase.features(recent_rankings)
 
 --local old_bounty_reward_func = ctf_modebase.bounties.bounty_reward_func
 --local old_get_next_bounty = ctf_modebase.bounties.get_next_bounty
@@ -45,9 +44,8 @@ ctf_modebase.register_mode("classic", {
 	crafts = {"ctf_ranged:ammo", "ctf_melee:sword_steel", "ctf_melee:sword_mese", "ctf_melee:sword_diamond"},
 	physics = {sneak_glitch = true, new_move = true},
 	team_chest_items = {"default:cobble 99", "default:wood 99", "default:torch 30", "ctf_teams:door_steel 2"},
-	rankings = rankings,
 	recent_rankings = recent_rankings,
-	summary_ranks = RANKLIST,
+	summary_ranks = SUMMARY_STATS,
 
 	stuff_provider = function()
 		return {"default:sword_stone", "default:pick_stone", "default:torch 15", "default:stick 5"}
@@ -73,7 +71,6 @@ ctf_modebase.register_mode("classic", {
 	on_flag_drop = features.on_flag_drop,
 	on_flag_capture = features.on_flag_capture,
 	on_flag_rightclick = function() end,
-	get_chest_access = features.get_chest_access,
 	can_punchplayer = features.can_punchplayer,
 	on_punchplayer = features.on_punchplayer,
 	on_healplayer = features.on_healplayer,

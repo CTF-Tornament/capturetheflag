@@ -1,4 +1,4 @@
-local RANKLIST = {
+local SUMMARY_STATS = {
 	_sort = "score",
 	"score",
 	"flag_captures", "flag_attempts",
@@ -8,9 +8,8 @@ local RANKLIST = {
 	"reward_given_to_enemy"
 }
 
-local rankings = ctf_rankings:init(RANKLIST)
-local recent_rankings = ctf_modebase.recent_rankings(rankings)
-local features = ctf_modebase.features(rankings, recent_rankings)
+local recent_rankings = ctf_modebase.recent_rankings()
+local features = ctf_modebase.features(recent_rankings)
 
 local hunter, classes = ctf_core.include_files(
 	"paxel.lua",
@@ -91,9 +90,8 @@ ctf_modebase.register_mode("classes", {
 		"default:cobble 80", "default:wood 80", "ctf_map:damage_cobble 20", "ctf_map:reinforced_cobble 20",
 		"default:torch 30", "ctf_teams:door_steel 2", "ctf_landmine:landmine 12"
 	},
-	rankings = rankings,
 	recent_rankings = recent_rankings,
-	summary_ranks = RANKLIST,
+	summary_ranks = SUMMARY_STATS,
 	build_timer = 90,
 	is_bound_item = function(_, name)
 		if name:match("ctf_mode_classes:") or name:match("ctf_melee:") or name == "ctf_healing:bandage" then
@@ -154,7 +152,6 @@ ctf_modebase.register_mode("classes", {
 	on_flag_rightclick = function(clicker)
 		classes.show_class_formspec(clicker)
 	end,
-	get_chest_access = features.get_chest_access,
 	on_punchplayer = function(player, hitter, damage, time_from_last_punch, tool_capabilities, ...)
 		return features.on_punchplayer(
 			player,

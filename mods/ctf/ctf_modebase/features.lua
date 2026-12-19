@@ -170,7 +170,7 @@ ctf_settings.register("teammate_nametag_style", {
 	end
 })
 
-ctf_modebase.features = function(rankings, recent_rankings)
+ctf_modebase.features = function(recent_rankings)
 
 local FLAG_MESSAGE_COLOR = "#d9b72a"
 local FLAG_CAPTURE_TIMER = 60 * 3
@@ -601,7 +601,6 @@ return {
 		player = PlayerName(player)
 
 		local team_scores = recent_rankings.teams()
-
 		local best_kd = nil
 		local worst_kd = nil
 		local best_players = nil
@@ -610,36 +609,14 @@ return {
 
 		for _, team in ipairs(team_list) do
 			local players_count = ctf_teams.online_players[team].count
-			local players = ctf_teams.online_players[team].players
-
-			local bk = 0
-			local bd = 1
-
-			for name in pairs(players) do
-				local rank = rankings:get(name)
-
-				if rank then
-					if bk <= (rank.kills or 0) then
-						bk = rank.kills or 0
-						bd = rank.deaths or 0
-					end
-				end
-			end
-
 			total_players = total_players + players_count
 
-			local kd = bk / bd
-			local match_kd = 0
-			local tk = 0
-			if team_scores[team] then
-				if (team_scores[team].score or 0) >= 50 then
-					tk = team_scores[team].kills or 0
-
-					kd = math.max(kd, (team_scores[team].kills or bk) / (team_scores[team].deaths or bd))
-				end
-
-				match_kd = (team_scores[team].kills or 0) / (team_scores[team].deaths or 1)
-			end
+			local stats = team_scores[team] or {}
+			local kills = stats.kills or 0
+			local deaths = stats.deaths or 0
+			local match_kd = kills / math.max(deaths, 1)
+			local kd = (stats.score or 0) >= 50 and match_kd or 0
+			local tk = (stats.score or 0) >= 50 and kills or 0
 
 			if not best_kd or match_kd > best_kd.a then
 				best_kd = {s = kd, a = match_kd, t = team, kills = tk}
@@ -667,14 +644,11 @@ return {
 		local players_diff = best_players.s - worst_players.s
 
 		local rem_team = ctf_teams.get(player)
-		local player_rankings = recent_rankings.get(player) --["_"..pteam.."_score"]
-
-		if not rem_team or
-		math.max(player_rankings["_"..rem_team.."_kills"] or 0, player_rankings["_"..rem_team.."_deaths"] or 0) <= 6 then
-			player_rankings = rankings:get(player) or {}
-		else
-			player_rankings.kills  = player_rankings["_"..rem_team.."_kills"]  or 0
-			player_rankings.deaths = player_rankings["_"..rem_team.."_deaths"] or 1
+		local player_stats = recent_rankings.get(player)
+		local player_kills = rem_team and player_stats["_"..rem_team.."_kills"] or 0
+		local player_deaths = rem_team and player_stats["_"..rem_team.."_deaths"] or 0
+		if math.max(player_kills, player_deaths) <= 6 then
+			player_kills, player_deaths = 0, 1
 		end
 
 		local allowed_players_diff = (total_players / 10) + 1
@@ -685,7 +659,7 @@ return {
 			return rem_team
 		end
 
-		local pkd = (player_rankings.kills or 0) / (player_rankings.deaths or 1)
+		local pkd = player_kills / math.max(player_deaths, 1)
 
 		local avg = (kd_diff + actual_kd_diff) / 2
 		if best_kd.kills + worst_kd.kills >= 30 then
@@ -937,43 +911,6 @@ return {
 	end,
 	on_respawnplayer = function(player)
 		tp_player_near_flag(player)
-	end,
-	get_chest_access = function(pname)
-		local rank = rankings:get(pname)
-		local player = minetest.get_player_by_name(pname)
-		local pro_chest = player and ctf_core.meta_get_int(pname, "ctf_rankings:pro_chest:"..
-				(ctf_modebase.current_mode or "")) >= 1
-		local deny_pro = "You need to have more than 1.4 kills per death, "..
-		                 "5 captures, and at least 8,000 score to access the pro section."
-		if rank then
-			local captures_needed = math.max(0, 5 - (rank.flag_captures or 0))
-			local score_needed = math.floor(math.max(0, 8000 - (rank.score or 0)))
-			local current_kd = math.floor((rank.kills or 0) / (rank.deaths or 1) * 10)
-			current_kd = current_kd / 10
-			deny_pro = deny_pro .. " You still need " .. captures_needed
-					   .. " captures, " .. score_needed ..
-					   " score, and your kills per death is " ..
-					   current_kd .. "."
-		end
-
-		-- Remember to update /make_pro in ranking_commands.lua if you change anything here
-		if pro_chest or rank then
-			if
-				pro_chest
-				or
-				(rank.score or 0) >= 8000 and
-				(rank.kills or 0) / (rank.deaths or 1) >= 1.4 and
-				(rank.flag_captures or 0) >= 5
-			then
-				return true, true
-			end
-
-			if (rank.score or 0) >= 10 then
-				return true, deny_pro
-			end
-		end
-
-		return "You need at least 10 score to access this chest", deny_pro
 	end,
 	can_punchplayer = can_punchplayer,
 	on_punchplayer = function(player, hitter, damage, _, tool_capabilities)
