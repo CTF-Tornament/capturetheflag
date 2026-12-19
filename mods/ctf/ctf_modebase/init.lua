@@ -76,6 +76,7 @@ ctf_core.include_files(
 	"crafting.lua",
 	"hpregen.lua",
 	"respawn_delay.lua",
+	"markers.lua",
 	--"bounties.lua",
 	"build_timer.lua",
 	"update_wear.lua",

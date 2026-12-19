@@ -17,7 +17,9 @@ local DAMAGE_NERF = 0.51
 local HEAL_AMOUNT = 0.5
 local HUNT_TIME = 60
 local HUNT_DISTANCE = 100
-local HUNT_CHECK_INTERVAL = 4
+local MARKER_UPDATE_TIME = 4
+
+local hunt_huds = mhud.init()
 
 local function dist_from_flag(player)
 	local tname = ctf_teams.get(player)
@@ -27,6 +29,9 @@ local function dist_from_flag(player)
 end
 
 local function stop_hunt(huntername, skip_item)
+	hunt_huds:remove(huntername)
+	hunt_huds:remove(hunting[huntername].hunting)
+
 	hunting[huntername] = nil
 
 	if not skip_item then
@@ -40,6 +45,34 @@ local function stop_hunt(huntername, skip_item)
 				inv:set_stack("main", idx, "ctf_mode_classes:hunter_token")
 			end
 		end
+	end
+end
+
+local function update_huds(hunter, hunted)
+	if not hunt_huds:exists(hunter, "hunted_mark_"..hunted) then
+		hunt_huds:add(hunter, "hunted_mark_"..hunted, {
+			type = "image_waypoint",
+			image_scale = 1,
+			texture = "ctf_ranged_rifle_crosshair.png",
+			world_pos = core.get_player_by_name(hunted):get_pos():add(vector.new(0, 1, 0)),
+		})
+	else
+		hunt_huds:change(hunter, "hunted_mark_"..hunted, {
+			world_pos = core.get_player_by_name(hunted):get_pos():add(vector.new(0, 1, 0)),
+		})
+	end
+
+	if not hunt_huds:exists(hunted, "hunter_mark_"..hunter) then
+		hunt_huds:add(hunted, "hunter_mark_"..hunter, {
+			type = "image_waypoint",
+			image_scale = 2,
+			texture = "ctf_modebase_skull.png^[multiply:#FF1111",
+			world_pos = core.get_player_by_name(hunter):get_pos():add(vector.new(0, 1, 0)),
+		})
+	else
+		hunt_huds:change(hunted, "hunter_mark_"..hunter, {
+			world_pos = core.get_player_by_name(hunter):get_pos():add(vector.new(0, 1, 0)),
+		})
 	end
 end
 
@@ -88,6 +121,35 @@ core.register_craftitem("ctf_mode_classes:hunter_token", {
 
 		if #targets > 0 then
 			hunting[username] = targets[math.random(1, #targets)]
+			local pname = hunting[username].hunting
+			update_huds(username, pname)
+
+			local existing = hunt_huds:get(pname, "hunting_name")
+			local winfo = core.get_player_window_information(pname)
+			if not existing then
+				hunt_huds:add(pname, "hunting_name", {
+					type = "text",
+					text = "Hunted by: "..username,
+					color = 0xFF1111,
+					position = {x = 0.5, y = 1},
+					alignment = {x = "right", y = "up"},
+					offset = {x = 6, y = (-32 -32 -32 -16) * (winfo and winfo.real_hud_scaling or 1)},
+				})
+			else
+				hunt_huds:change(pname, "hunting_name", {
+					text = existing.def.text .. ", " .. username,
+				})
+			end
+
+			hunt_huds:add(username, "hunting", {
+				type = "text",
+				text = "Hunting: "..pname,
+				color = 0x9df8e5,
+				position = {x = 0.5, y = 1},
+				alignment = {x = "left", y = "up"},
+				offset = {x = -6, y = (-32 -32 -32 -16) * (winfo and winfo.real_hud_scaling or 1)},
+			})
+
 			return "ctf_mode_classes:hunter_token_hunting"
 		else
 			hud_events.new(username, {
@@ -108,7 +170,7 @@ local time = 0
 core.register_globalstep(function(dtime)
 	time = time + dtime
 
-	if time < HUNT_CHECK_INTERVAL then
+	if time < MARKER_UPDATE_TIME then
 		return
 	end
 
@@ -140,6 +202,8 @@ core.register_globalstep(function(dtime)
 					color = "warning",
 				})
 			end
+
+			update_huds(hunter, hunt.hunting)
 		end
 	end
 end)

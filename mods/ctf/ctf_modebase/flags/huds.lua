@@ -172,22 +172,22 @@ local function update_timer(pname)
 			player_timers[pname] = timeleft - 1
 
 			local text = string.format("%dm %ds left to capture", math.floor(timeleft / 60), math.floor(timeleft % 60))
-			--local text2 = string.format(pname .. " capture time: %dm %ds", math.floor(timeleft / 60), math.floor(timeleft % 60))
+			local text2 = string.format(pname .. " capture time: %dm %ds", math.floor(timeleft / 60), math.floor(timeleft % 60))
 				if hud:exists(pname, "flag_timer") then
 					hud:change(pname, "flag_timer", {text = text})
 				end
 
-			-- for _, member in ipairs(get_team_players(pname)) do
-			-- 	if hud:exists(member, "flag_timer_team") then
-			-- 		hud:change(member, "flag_timer_team", {text = text2})
-			-- 	end
-			-- end
+			for _, member in ipairs(get_team_players(pname)) do
+				if hud:exists(member, "flag_timer_team") then
+					hud:change(member, "flag_timer_team", {text = text2})
+				end
+			end
 
-			-- for _, enemies in ipairs(core.get_connected_players()) do
-			-- 	if hud:exists(enemies, "flag_timer_enemy") then
-			-- 		hud:change(enemies, "flag_timer_enemy", {text = text2 .. " (enemy)"})
-			-- 	end
-			-- end
+			for _, enemies in ipairs(core.get_connected_players()) do
+				if hud:exists(enemies, "flag_timer_enemy") then
+					hud:change(enemies, "flag_timer_enemy", {text = text2 .. " (enemy)"})
+				end
+			end
 
 			minetest.after(1, update_timer, pname)
 		end
@@ -208,17 +208,17 @@ function ctf_modebase.flag_huds.track_capturer(player, time)
 			text_scale = 2
 		})
 
-		-- for _, member in ipairs(get_team_players(player)) do
-		-- 	if not hud:exists(member, "flag_timer_team") and not hud:exists(member, "flag_timer") then
-		-- 		hud:add(member, "flag_timer_team", {
-		-- 			hud_elem_type = "text",
-		-- 			position = {x = 0.5, y = 0},
-		-- 			alignment = {x = "center", y = "down"},
-		-- 			color = 0x22BB22,
-		-- 			text_scale = 2
-		-- 		})
-		-- 	end
-		-- end
+		for _, member in ipairs(get_team_players(player)) do
+			if not hud:exists(member, "flag_timer_team") and not hud:exists(member, "flag_timer") then
+				hud:add(member, "flag_timer_team", {
+					hud_elem_type = "text",
+					position = {x = 0.5, y = 0},
+					alignment = {x = "center", y = "down"},
+					color = 0x22BB22,
+					text_scale = 2
+				})
+			end
+		end
 
 		update_timer(player)
 	else
