@@ -8,15 +8,11 @@ ctf_ranged = {
 local scoped = ctf_ranged.scoped
 local scale_const = 6
 
-local S = minetest.get_translator(minetest.get_current_modname())
-
 minetest.register_craftitem("ctf_ranged:ammo", {
-	description = S("Ammo").."\n"..S("Used to reload guns"),
+	description = "Ammo\nUsed to reload guns",
 	inventory_image = "ctf_ranged_ammo.png",
 })
 
-local hit_sent = {}
-local rico_sent = nil
 local function process_ray(ray, user, look_dir, def)
 	local hitpoint = ray:hit_object_or_node({
 		node = function(ndef)
@@ -40,26 +36,6 @@ local function process_ray(ray, user, look_dir, def)
 						minetest.dig_node(hitpoint.under)
 					end
 				end
-				if def.type ~= "shotgun" then
-					minetest.add_particlespawner({
-						amount = 10,
-						time = 0.03,
-						minpos = hitpoint.intersection_point,
-						maxpos = hitpoint.intersection_point,
-						minvel = {x=-4, y=2, z=-4},
-						maxvel = {x=4, y=3, z=4},
-						minacc = {x=0, y=-15, z=0},
-						maxacc = {x=0, y=-15, z=0},
-						minexptime = 0.1,
-						maxexptime = 0.3,
-						minsize = 1,
-						maxsize = 2,
-						node = {name = nodedef.name},
-						collisiondetection = true,
-						collision_removal = false,
-						glow = 3
-					})
-				end
 			else
 				if nodedef.walkable and nodedef.pointable then
 					minetest.add_particle({
@@ -71,55 +47,27 @@ local function process_ray(ray, user, look_dir, def)
 						collisiondetection = false,
 						texture = "ctf_ranged_bullethole.png",
 					})
-					if def.type ~= "shotgun" then
-						minetest.add_particlespawner({
-							amount = 10,
-							time = 0.03,
-							minpos = hitpoint.intersection_point,
-							maxpos = hitpoint.intersection_point,
-							minvel = {x=-4, y=2, z=-4},
-							maxvel = {x=4, y=3, z=4},
-							minacc = {x=0, y=-15, z=0},
-							maxacc = {x=0, y=-15, z=0},
-							minexptime = 0.2,
-							maxexptime = 0.4,
-							minsize = 1,
-							maxsize = 1,
-							node = {name = nodedef.name},
-							collisiondetection = true,
-							collision_removal = false,
-							glow = 14
-						})
-					end
 
-					if not rico_sent or vector.distance(rico_sent, hitpoint.intersection_point) > 10 then
-						if not rico_sent then
-							minetest.after(0.2, function() rico_sent = nil end)
-						end
-						rico_sent = hitpoint.intersection_point
-
-						minetest.sound_play("ctf_ranged_ricochet", {gain = 2.4, pos = hitpoint.intersection_point})
-					end
+					minetest.sound_play("ctf_ranged_ricochet", {pos = hitpoint.intersection_point})
 				elseif nodedef.groups.liquid then
-					if def.type ~= "shotgun" then
-						minetest.add_particlespawner({
-							amount = 10,
-							time = 0.1,
-							minpos = hitpoint.intersection_point,
-							maxpos = hitpoint.intersection_point,
-							minvel = {x=look_dir.x * 3, y=4, z=-look_dir.z * 3},
-							maxvel = {x=look_dir.x * 4, y=6, z= look_dir.z * 4},
-							minacc = {x=0, y=-10, z=0},
-							maxacc = {x=0, y=-13, z=0},
-							minexptime = 1,
-							maxexptime = 1,
-							minsize = 0,
-							maxsize = 0,
-							node = {name = nodedef.name},
-							collisiondetection = false,
-							glow = 3,
-						})
-					end
+					minetest.add_particlespawner({
+						amount = 10,
+						time = 0.1,
+						minpos = hitpoint.intersection_point,
+						maxpos = hitpoint.intersection_point,
+						minvel = {x=look_dir.x * 3, y=4, z=-look_dir.z * 3},
+						maxvel = {x=look_dir.x * 4, y=6, z= look_dir.z * 4},
+						minacc = {x=0, y=-10, z=0},
+						maxacc = {x=0, y=-13, z=0},
+						minexptime = 1,
+						maxexptime = 1,
+						minsize = 0,
+						maxsize = 0,
+						collisiondetection = false,
+						glow = 3,
+						node = {name = nodedef.name},
+					})
+
 					if def.liquid_travel_dist then
 						process_ray(rawf.bulletcast(
 							def.bullet, hitpoint.intersection_point,
@@ -129,21 +77,9 @@ local function process_ray(ray, user, look_dir, def)
 				end
 			end
 		elseif hitpoint.type == "object" then
-			local name = user:get_player_name()
-
-			minetest.sound_play("ctf_ranged_hit", {
-				to_player = name,
-				gain = 0.4,
-				pitch = 0.8
-			})
-
 			hitpoint.ref:punch(user, def.fire_interval or 0.1, {
 				full_punch_interval = def.fire_interval or 0.1,
-				damage_groups = {
-					ranged = 1,
-					[def.type] = 1,
-					fleshy = def.damage
-				}
+				damage_groups = {ranged = 1, [def.type] = 1, fleshy = def.damage}
 			}, look_dir)
 		end
 	end
@@ -186,14 +122,8 @@ end
 
 function ctf_ranged.simple_register_gun(name, def)
 	minetest.register_tool(rawf.also_register_loaded_tool(name, {
-		description = def.description ..
-				("\nDMG: %d | Shots/s: %0.1f | Mag: %d\nMax Range: %d"):format(
-					def.damage * (def.bullet and def.bullet.amount or 1),
-					1 / def.fire_interval,
-					def.rounds,
-					def.range
-				),
-		inventory_image = def.texture .. "^[colorize:#F44:42",
+		description = def.description,
+		inventory_image = def.texture.."^[colorize:#F44:42",
 		ammo = def.ammo or "ctf_ranged:ammo",
 		rounds = def.rounds,
 		_g_category = def.type,
@@ -219,14 +149,7 @@ function ctf_ranged.simple_register_gun(name, def)
 		end,
 	},
 	function(loaded_def)
-		loaded_def.description = def.description .. " (Loaded)" ..
-			("\nDMG: %d | Shots/s: %0.1f | Mag: %d\nMax Range: %d"):format(
-					def.damage * (def.bullet and def.bullet.amount or 1),
-					1 / def.fire_interval,
-					def.rounds,
-					def.range
-				)
-
+		loaded_def.description = def.description.." (Loaded)"
 		loaded_def.inventory_image = def.texture
 		loaded_def.inventory_overlay = def.texture_overlay
 		loaded_def.wield_image = def.wield_texture or def.texture
@@ -255,13 +178,9 @@ function ctf_ranged.simple_register_gun(name, def)
 			local rays
 
 			if type(def.bullet) == "table" then
-				def.bullet.texture = "ctf_ranged_bullet.png^[colorize:#FFDB4C:255"
-				def.bullet.glow = 14
+				def.bullet.texture = "ctf_ranged_bullet.png"
 			else
-				def.bullet = {
-					texture = "ctf_ranged_bullet.png^[colorize:#FFDB4C:255",
-					glow = 14
-				}
+				def.bullet = {texture = "ctf_ranged_bullet.png"}
 			end
 
 			if not def.bullet.spread then
@@ -305,12 +224,6 @@ function ctf_ranged.simple_register_gun(name, def)
 		end
 	end))
 end
-
-minetest.register_on_joinplayer(function(player)
-	if shoot_cooldown:get(player) then
-		minetest.log("error", "Player is rejoining with a cooldown: "..dump(shoot_cooldown:get(player)))
-	end
-end)
 
 minetest.register_on_leaveplayer(function(player)
 	scoped[player:get_player_name()] = nil
@@ -356,7 +269,7 @@ end
 
 ctf_ranged.simple_register_gun("ctf_ranged:pistol", {
 	type = "pistol",
-	description = S("Pistol"),
+	description = "Pistol\nDmg: 2 | FR: 0.6s | Mag: 75",
 	texture = "ctf_ranged_pistol.png",
 	fire_sound = "ctf_ranged_pistol",
 	rounds = 75,
@@ -369,7 +282,7 @@ ctf_ranged.simple_register_gun("ctf_ranged:pistol", {
 
 ctf_ranged.simple_register_gun("ctf_ranged:rifle", {
 	type = "rifle",
-	description = S("Rifle"),
+	description = "Rifle\nDmg: 1 | FR: 0.8s | Mag: 40",
 	texture = "ctf_ranged_rifle.png",
 	fire_sound = "ctf_ranged_rifle",
 	rounds = 40,
@@ -382,7 +295,7 @@ ctf_ranged.simple_register_gun("ctf_ranged:rifle", {
 
 ctf_ranged.simple_register_gun("ctf_ranged:shotgun", {
 	type = "shotgun",
-	description = S("Shotgun"),
+	description = "Shotgun\nDmg: 1x28 | FR: 2s | Mag: 10",
 	texture = "ctf_ranged_shotgun.png",
 	fire_sound = "ctf_ranged_shotgun",
 	bullet = {
@@ -397,11 +310,11 @@ ctf_ranged.simple_register_gun("ctf_ranged:shotgun", {
 
 ctf_ranged.simple_register_gun("ctf_ranged:smg", {
 	type = "smg",
-	description = S("Submachinegun"),
+	description = "Submachinegun\nDmg: 1 | FR: 0.1s | Mag: 36",
 	texture = "ctf_ranged_smgun.png",
 	fire_sound = "ctf_ranged_pistol",
 	bullet = {
-		spread = 1.5,
+		spread = 2,
 	},
 	automatic = true,
 	rounds = 36,
@@ -413,7 +326,7 @@ ctf_ranged.simple_register_gun("ctf_ranged:smg", {
 
 ctf_ranged.simple_register_gun("ctf_ranged:sniper", {
 	type = "sniper",
-	description = S("Sniper Rifle"),
+	description = "Sniper rifle\nDmg: 12 | FR: 2s | Mag: 25",
 	texture = "ctf_ranged_sniper_rifle.png",
 	fire_sound = "ctf_ranged_sniper",
 	rounds = 25,
@@ -433,7 +346,7 @@ ctf_ranged.simple_register_gun("ctf_ranged:sniper", {
 
 ctf_ranged.simple_register_gun("ctf_ranged:sniper_magnum", {
 	type = "sniper",
-	description = S("Magnum Sniper Rifle"),
+	description = "Magnum sniper rifle\nDmg: 16 | FR: 2s | Mag: 20",
 	texture = "ctf_ranged_sniper_rifle_magnum.png",
 	fire_sound = "ctf_ranged_sniper",
 	rounds = 20,

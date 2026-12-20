@@ -1,27 +1,14 @@
-local RANKLIST = {
-	_sort = "score",
-	"score",
-	"flag_captures", "flag_attempts",
-	"kills", "kill_assists", --"bounty_kills",
-	"deaths",
-	"hp_healed",
-	"reward_given_to_enemy"
-}
-
-local rankings = ctf_rankings:init(RANKLIST)
+local rankings = ctf_rankings:init()
 local recent_rankings = ctf_modebase.recent_rankings(rankings)
 local features = ctf_modebase.features(rankings, recent_rankings)
 
-local hunter, classes = ctf_core.include_files(
+local classes = ctf_core.include_files(
 	"paxel.lua",
-	"hunter.lua",
 	"classes.lua"
 )
 
-classes.register_on_class_change(hunter.on_class_change)
-
---local old_bounty_reward_func = ctf_modebase.bounties.bounty_reward_func
---local old_get_next_bounty = ctf_modebase.bounties.get_next_bounty
+local old_bounty_reward_func = ctf_modebase.bounties.bounty_reward_func
+local old_get_next_bounty = ctf_modebase.bounties.get_next_bounty
 local old_get_skin = ctf_cosmetics.get_skin
 local custom_item_levels = table.copy(features.initial_stuff_item_levels)
 
@@ -62,7 +49,7 @@ ctf_modebase.register_mode("classes", {
 		["ctf_ranged:pistol_loaded"        ] = {rarity = 0.2 , max_stacks = 2},
 		["ctf_ranged:shotgun_loaded"       ] = {rarity = 0.05                },
 		["ctf_ranged:smg_loaded"           ] = {rarity = 0.05                },
-		["ctf_ranged:sniper_magnum_loaded" ] = {rarity = 0.04                },
+		["ctf_ranged:sniper_magnum_loaded" ] = {rarity = 0.05                },
 
 		["ctf_map:unwalkable_dirt"  ] = {min_count = 5, max_count = 26, max_stacks = 1, rarity = 0.1},
 		["ctf_map:unwalkable_stone" ] = {min_count = 5, max_count = 26, max_stacks = 1, rarity = 0.1},
@@ -70,31 +57,35 @@ ctf_modebase.register_mode("classes", {
 		["ctf_map:spike"            ] = {min_count = 1, max_count =  5, max_stacks = 2, rarity = 0.2},
 		["ctf_map:damage_cobble"    ] = {min_count = 5, max_count = 20, max_stacks = 2, rarity = 0.2},
 		["ctf_map:reinforced_cobble"] = {min_count = 5, max_count = 25, max_stacks = 2, rarity = 0.2},
-		["ctf_map:reinforced_glass" ] = {min_count = 5, max_count = 10, max_stacks = 2, rarity = 0.2},
-		["ctf_landmine:landmine"    ] = {min_count = 1, max_count =  5, max_stacks = 1, rarity = 0.2},
 
 		["ctf_ranged:ammo"    ] = {min_count = 3, max_count = 10, rarity = 0.3  , max_stacks = 2},
 		["ctf_healing:medkit" ] = {                               rarity = 0.08 , max_stacks = 2},
-		["wind_charges:wind_charge" ] = {min_count = 3, max_count = 18, rarity = 0.3  , max_stacks = 1},
 
-		["ctf_grenades:frag" ] = {rarity = 0.1, max_stacks = 1},
-		["ctf_grenades:smoke"] = {rarity = 0.2, max_stacks = 2},
-		["ctf_grenades:poison"] = {rarity = 0.1, max_stacks = 2},
+		["grenades:frag" ] = {rarity = 0.1, max_stacks = 1},
+		["grenades:smoke"] = {rarity = 0.2, max_stacks = 2},
+		["grenades:poison"] = {rarity = 0.1, max_stacks = 2},
 	},
 	crafts = {
 		"ctf_ranged:ammo", "default:axe_mese", "default:axe_diamond", "default:shovel_mese", "default:shovel_diamond",
-		"ctf_map:damage_cobble 5", "ctf_map:spike", "ctf_map:reinforced_cobble 2", "ctf_map:reinforced_glass 4",
-		"ctf_landmine:landmine", "default:coal_lump 4",
+		"ctf_map:damage_cobble", "ctf_map:spike", "ctf_map:reinforced_cobble 2",
 	},
 	physics = {sneak_glitch = true, new_move = true},
 	blacklisted_nodes = {"default:apple"},
 	team_chest_items = {
 		"default:cobble 80", "default:wood 80", "ctf_map:damage_cobble 20", "ctf_map:reinforced_cobble 20",
-		"default:torch 30", "ctf_teams:door_steel 2", "ctf_landmine:landmine 12"
+		"default:torch 30", "ctf_teams:door_steel 2",
 	},
 	rankings = rankings,
 	recent_rankings = recent_rankings,
-	summary_ranks = RANKLIST,
+	summary_ranks = {
+		_sort = "score",
+		"score",
+		"flag_captures", "flag_attempts",
+		"kills", "kill_assists", "bounty_kills",
+		"deaths",
+		"hp_healed",
+		"reward_given_to_enemy"
+	},
 	build_timer = 90,
 	is_bound_item = function(_, name)
 		if name:match("ctf_mode_classes:") or name:match("ctf_melee:") or name == "ctf_healing:bandage" then
@@ -106,14 +97,11 @@ ctf_modebase.register_mode("classes", {
 		table.insert_all(initial_stuff, {"default:pick_stone", "default:torch 15", "default:stick 5"})
 		return initial_stuff
 	end,
-	get_spawn_order_key = function(player)
-		return player:get_player_name() .. ":" .. classes.get_name(player)
-	end,
 	initial_stuff_item_levels = custom_item_levels,
 	is_restricted_item = classes.is_restricted_item,
 	on_mode_start = function()
-		--ctf_modebase.bounties.bounty_reward_func = ctf_modebase.bounty_algo.kd.bounty_reward_func
-		--ctf_modebase.bounties.get_next_bounty = ctf_modebase.bounty_algo.kd.get_next_bounty
+		ctf_modebase.bounties.bounty_reward_func = ctf_modebase.bounty_algo.kd.bounty_reward_func
+		ctf_modebase.bounties.get_next_bounty = ctf_modebase.bounty_algo.kd.get_next_bounty
 
 		ctf_cosmetics.get_skin = function(player)
 			if not ctf_teams.get(player) then
@@ -124,8 +112,8 @@ ctf_modebase.register_mode("classes", {
 		end
 	end,
 	on_mode_end = function()
-		--ctf_modebase.bounties.bounty_reward_func = old_bounty_reward_func
-		--ctf_modebase.bounties.get_next_bounty = old_get_next_bounty
+		ctf_modebase.bounties.bounty_reward_func = old_bounty_reward_func
+		ctf_modebase.bounties.get_next_bounty = old_get_next_bounty
 		ctf_cosmetics.get_skin = old_get_skin
 
 		classes.finish()
@@ -156,20 +144,11 @@ ctf_modebase.register_mode("classes", {
 		classes.show_class_formspec(clicker)
 	end,
 	get_chest_access = features.get_chest_access,
-	on_punchplayer = function(player, hitter, damage, time_from_last_punch, tool_capabilities, ...)
-		return features.on_punchplayer(
-			player,
-			hitter,
-			hunter.damage_mod(player, hitter, tool_capabilities, damage),
-			time_from_last_punch,
-			tool_capabilities,
-			...
-		)
-	end,
+	on_punchplayer = features.on_punchplayer,
 	can_punchplayer = features.can_punchplayer,
 	on_healplayer = features.on_healplayer,
 	calculate_knockback = function(player, hitter, time_from_last_punch, tool_capabilities, dir, distance, damage)
-		if features.can_punchplayer(player, hitter) then
+		if features.can_punchplayer(player, hitter) and not tool_capabilities.damage_groups.ranged then
 			return 2 * (tool_capabilities.damage_groups.knockback or 1) * math.min(1, time_from_last_punch or 0)
 		else
 			return 0

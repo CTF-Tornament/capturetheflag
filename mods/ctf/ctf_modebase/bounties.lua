@@ -4,8 +4,6 @@ local bounties = {}
 
 ctf_modebase.bounties = {}
 
-local S = minetest.get_translator(minetest.get_current_modname())
-
 local function get_reward_str(rewards)
 	local ret = ""
 
@@ -23,8 +21,8 @@ local function set(pname, pteam, rewards)
 	-- -- bounty_kills(int) which is usually 1
 	-- -- score(int) which is the amount of score given to the one
 	-- -- -- who claims the bounty
-	local bounty_message = minetest.colorize(CHAT_COLOR,
-		S("[Bounty] @1. Rewards: @2",
+	local bounty_message = minetest.colorize(CHAT_COLOR, string.format(
+		"[Bounty] %s. Rewards: %s",
 		pname, get_reward_str(rewards)
 	))
 
@@ -38,7 +36,7 @@ local function set(pname, pteam, rewards)
 end
 
 local function remove(pname, pteam)
-	minetest.chat_send_all(minetest.colorize(CHAT_COLOR, S("[Bounty] @1 is no longer bountied", pname)))
+	minetest.chat_send_all(minetest.colorize(CHAT_COLOR, string.format("[Bounty] %s is no longer bountied", pname)))
 	bounties[pteam] = nil
 end
 
@@ -50,9 +48,9 @@ function ctf_modebase.bounties.claim(player, killer)
 	end
 
 	local rewards = bounties[pteam].rewards
-	local bounty_kill_text = S("[Bounty] @1 killed @2 and got @3", killer, player, get_reward_str(rewards))
+	local bounty_kill_text = string.format("[Bounty] %s killed %s and got %s", killer, player, get_reward_str(rewards))
 	minetest.chat_send_all(minetest.colorize(CHAT_COLOR, bounty_kill_text))
-	ctf_modebase.announce(minetest.get_translated_string("en", bounty_kill_text))
+	ctf_modebase.announce(bounty_kill_text)
 
 	bounties[pteam] = nil
 	return rewards
@@ -141,7 +139,7 @@ ctf_teams.register_on_allocplayer(function(player, new_team, old_team)
 end)
 
 ctf_core.register_chatcommand_alias("list_bounties", "lb", {
-	description = S("List current bounties"),
+	description = "List current bounties",
 	func = function(name)
 		local pteam = ctf_teams.get(name)
 		local output = {}
@@ -170,7 +168,7 @@ ctf_core.register_chatcommand_alias("list_bounties", "lb", {
 		end
 
 		if #output <= 0 then
-			return false, S("There are no bounties you can claim")
+			return false, "There are no bounties you can claim"
 		end
 		x = x - 1.5
 		local formspec = "size[" .. x .. ",6]\n" .. table.concat(output, "\n")
@@ -180,19 +178,19 @@ ctf_core.register_chatcommand_alias("list_bounties", "lb", {
 })
 
 ctf_core.register_chatcommand_alias("put_bounty", "pb", {
-	description = S("Put bounty on some player"),
-	params = S("<player> <amount>"),
+	description = "Put bounty on some player",
+	params = "<player> <amount>",
 	privs = { ctf_admin = true },
 	func = function(name, param)
 		local player, amount = string.match(param, "(.*) (.*)")
 
 		if not (player and amount) then
-			return false, S("Incorrect parameters")
+			return false, "Incorrect parameters"
 		end
 
 		local pteam = ctf_teams.get(player)
 		if not pteam then
-			return false, S("You can only put a bounty on a player in a team!")
+			return false, "You can only put a bounty on a player in a team!"
 		end
 
 		local team_colour = ctf_teams.team[pteam].color
@@ -204,10 +202,9 @@ ctf_core.register_chatcommand_alias("put_bounty", "pb", {
 				pteam,
 				{ bounty_kills=1, score=amount }
 			)
-			return true, S("Successfully placed a bounty of") .." ".. amount .." ".. S("on")
-				.." ".. minetest.colorize(team_colour, player) .. "!"
+			return true, "Successfully placed a bounty of " .. amount .. " on " .. minetest.colorize(team_colour, player) .. "!"
 		else
-			return false, S("Invalid Amount")
+			return false, "Invalid Amount"
 		end
 	end,
 })

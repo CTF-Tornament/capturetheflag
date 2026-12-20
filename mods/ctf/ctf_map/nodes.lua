@@ -1,7 +1,5 @@
 -- Backwards compat
 
-local S = minetest.get_translator(minetest.get_current_modname())
-
 minetest.register_alias("ctf_map:ind_stone", "ctf_map:stone")
 
 -- Special nodes
@@ -20,7 +18,7 @@ minetest.register_node("ctf_map:ignore", {
 })
 
 minetest.register_node("ctf_map:ind_glass", {
-	description = S("Indestructible Barrier Glass"),
+	description = "Indestructible Barrier Glass",
 	drawtype = "glasslike_framed",
 	tiles = {"default_glass.png", "default_glass_detail.png"},
 	inventory_image = minetest.inventorycube("default_glass.png"),
@@ -35,7 +33,7 @@ minetest.register_node("ctf_map:ind_glass", {
 })
 
 minetest.register_node("ctf_map:ind_glass_red", {
-	description = S("Indestructible Red Barrier Glass"),
+	description = "Indestructible Red Barrier Glass",
 	drawtype = "glasslike",
 	tiles = {"ctf_map_glass_red.png"},
 	inventory_image = minetest.inventorycube("ctf_map_glass_red.png"),
@@ -44,7 +42,8 @@ minetest.register_node("ctf_map:ind_glass_red", {
 	is_ground_content = false,
 	walkable = true,
 	buildable_to = false,
-	use_texture_alpha = "blend",
+	use_texture_alpha = false,
+	alpha = 0,
 	pointable = ctf_core.settings.server_mode == "mapedit",
 	groups = {immortal = 1},
 	sounds = default.node_sound_glass_defaults()
@@ -52,7 +51,7 @@ minetest.register_node("ctf_map:ind_glass_red", {
 ctf_map.barrier_nodes[minetest.get_content_id("ctf_map:ind_glass_red")] = minetest.CONTENT_AIR
 
 minetest.register_node("ctf_map:ind_water", {
-	description = S("Indestructible Water Barrier Glass"),
+	description = "Indestructible Water Barrier Glass",
 	drawtype = "glasslike",
 	tiles = {"ctf_map_ind_water.png"},
 	inventory_image = minetest.inventorycube("ctf_map_ind_water.png"),
@@ -61,51 +60,16 @@ minetest.register_node("ctf_map:ind_water", {
 	is_ground_content = false,
 	walkable = true,
 	buildable_to = false,
-	use_texture_alpha = "clip",
+	use_texture_alpha = false,
+	alpha = 0,
 	pointable = ctf_core.settings.server_mode == "mapedit",
 	groups = {immortal = 1},
 	sounds = default.node_sound_glass_defaults()
 })
 ctf_map.barrier_nodes[minetest.get_content_id("ctf_map:ind_water")] = minetest.get_content_id("default:water_source")
 
-minetest.register_node("ctf_map:ind_river_water", {
-	description = S("Indestructible River Water Barrier Glass"),
-	drawtype = "glasslike",
-	tiles = {"ctf_map_ind_river_water.png"},
-	inventory_image = minetest.inventorycube("ctf_map_ind_river_water.png"),
-	paramtype = "light",
-	sunlight_propagates = true,
-	is_ground_content = false,
-	walkable = true,
-	buildable_to = false,
-	use_texture_alpha = "clip",
-	pointable = ctf_core.settings.server_mode == "mapedit",
-	groups = {immortal = 1},
-	sounds = default.node_sound_glass_defaults()
-})
-ctf_map.barrier_nodes[minetest.get_content_id("ctf_map:ind_river_water")] =
-		minetest.get_content_id("default:river_water_source")
-
-minetest.register_node("ctf_map:ind_poison_water", {
-	description = S("Indestructible Poisonous Water Barrier Glass"),
-	drawtype = "glasslike",
-	tiles = {"ctf_map_ind_poison_water.png"},
-	inventory_image = minetest.inventorycube("ctf_map_ind_poison_water.png"),
-	paramtype = "light",
-	sunlight_propagates = true,
-	is_ground_content = false,
-	walkable = true,
-	buildable_to = false,
-	use_texture_alpha = "clip",
-	pointable = ctf_core.settings.server_mode == "mapedit",
-	groups = {immortal = 1},
-	sounds = default.node_sound_glass_defaults()
-})
-ctf_map.barrier_nodes[minetest.get_content_id("ctf_map:ind_poison_water")] =
-		minetest.get_content_id("poison_water:poisonous_water")
-
 minetest.register_node("ctf_map:ind_lava", {
-	description = S("Indestructible Lava Barrier Glass"),
+	description = "Indestructible Lava Barrier Glass",
 	groups = {immortal = 1},
 	tiles = {"ctf_map_ind_lava.png"},
 	is_ground_content = false
@@ -113,7 +77,7 @@ minetest.register_node("ctf_map:ind_lava", {
 ctf_map.barrier_nodes[minetest.get_content_id("ctf_map:ind_lava")] = minetest.get_content_id("default:lava_source")
 
 minetest.register_node("ctf_map:ind_stone_red", {
-	description = S("Indestructible Red Barrier Stone"),
+	description = "Indestructible Red Barrier Stone",
 	groups = {immortal = 1},
 	tiles = {"ctf_map_stone_red.png"},
 	is_ground_content = false
@@ -128,44 +92,15 @@ minetest.register_node("ctf_map:killnode", {
 	sunlight_propogates = true,
 	walkable = false,
 	pointable = ctf_core.settings.server_mode == "mapedit",
-	damage_per_second = 200,
+	damage_per_second = 20,
 	is_ground_content = false,
 	groups = {immortal = 1},
 	sounds = default.node_sound_glass_defaults(),
 })
 
-minetest.register_node("ctf_map:firefly", {
-	description = S("Indestructible Firefly"),
-	drawtype = "plantlike",
-	tiles = {{
-		name = "fireflies_firefly_animated.png",
-		animation = {
-			type = "vertical_frames",
-			aspect_w = 16,
-			aspect_h = 16,
-			length = 1.5
-		},
-	}},
-	inventory_image = "fireflies_firefly.png",
-	wield_image =  "fireflies_firefly.png",
-	waving = 1,
-	paramtype = "light",
-	sunlight_propagates = true,
-	buildable_to = false,
-	walkable = false,
-	pointable = true,
-	selection_box = {
-		type = "fixed",
-		fixed = {-0.1, -0.1, -0.1, 0.1, 0.1, 0.1},
-	},
-	light_source = 6,
-	floodable = false,
-})
-
 local mod_prefixes = {
 	default = "";
 	stairs = "";
-	vessels = "";
 	wool = "wool_";
 	walls = "walls_";
 }
@@ -199,8 +134,7 @@ minetest.register_on_player_hpchange(function(player, hp_change, reason)
 
 	if reason.type == 'node_damage' and def.groups.immortal and def.drawtype == "normal" and def.walkable ~= false then
 		for _, flagteam in ipairs(ctf_teams.current_team_list) do
-			if flagteam ~= ctf_teams.get(player) and ctf_map.current_map.teams[flagteam] and
-			core.get_player_privs(player:get_player_name()).noclip ~= true then
+			if flagteam ~= ctf_teams.get(player) and ctf_map.current_map.teams[flagteam] then
 				local fdist = vector.distance(pos, ctf_map.current_map.teams[flagteam].flag_pos)
 				if fdist <= 6 then
 					return hp_change
@@ -226,7 +160,7 @@ for name, def in pairs(minetest.registered_nodes) do
 			new_def.drop = new_name
 		end
 		if ctf_core.settings.server_mode ~= "mapedit" and def.drawtype == "normal" and def.walkable ~= false then
-			new_def.damage_per_second = 1000
+			new_def.damage_per_second = 100
 		end
 		make_immortal(new_def)
 		table.insert(queue, {name = new_name, def = new_def})
@@ -252,11 +186,10 @@ local chest_formspec =
 	"listring[current_name;main]" ..
 	"listring[current_player;main]" ..
 	default.get_hotbar_bg(0,4.85)
-local chestv = S("Treasure Chest (visited)")
+local chestv = "Treasure Chest (visited)"
 
-local not_allowed_timer = {}
 local chest_def = {
-	description = S("Treasure Chest"),
+	description = "Treasure Chest",
 	tiles = {"default_chest_top.png", "default_chest_top.png", "default_chest_side.png",
 		"default_chest_side.png", "default_chest_side.png", "default_chest_front.png"},
 	paramtype2 = "facedir",
@@ -266,7 +199,7 @@ local chest_def = {
 	sounds = default.node_sound_wood_defaults(),
 	on_construct = function(pos)
 		local meta = minetest.get_meta(pos)
-		meta:set_string("infotext", S("Treasure Chest"))
+		meta:set_string("infotext", "Treasure Chest")
 		meta:set_string("formspec", chest_formspec)
 
 		local inv = meta:get_inventory()
@@ -274,15 +207,8 @@ local chest_def = {
 	end,
 	allow_metadata_inventory_put = function(pos, listname, index, stack, player)
 		if player then
-			local name = player:get_player_name()
-
-			if not not_allowed_timer[name] then
-				minetest.chat_send_player(name,
-					S("You're not allowed to put things in treasure chests!"))
-
-				not_allowed_timer[name] = true
-				minetest.after(1, function() not_allowed_timer[name] = nil end)
-			end
+			minetest.chat_send_player(player:get_player_name(),
+				"You're not allowed to put things in treasure chests!")
 			return 0
 		end
 	end,
@@ -303,10 +229,6 @@ local chest_def = {
 			minetest.pos_to_string(pos)
 		))
 	end,
-	on_rightclick = function(pos, player)
-		minetest.swap_node(pos, {name = "ctf_map:chest_opened"})
-		minetest.get_meta(pos):set_string("infotext", chestv)
-	end,
 	on_metadata_inventory_take = function(pos, listname, index, stack, player)
 		minetest.log("action", string.format("%s takes %s from treasure chest at %s",
 			player:get_player_name(),
@@ -321,8 +243,8 @@ local chest_def = {
 				minetest.set_node(pos, {name = "air"})
 			end)
 		end
-		-- minetest.swap_node(pos, {name = "ctf_map:chest_opened"})
-		-- minetest.get_meta(pos):set_string("infotext", chestv)
+		minetest.swap_node(pos, {name = "ctf_map:chest_opened"})
+		minetest.get_meta(pos):set_string("infotext", chestv)
 	end,
 }
 

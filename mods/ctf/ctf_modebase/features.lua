@@ -1,8 +1,6 @@
 local mapload_huds = mhud.init()
-local LOADING_SCREEN_TARGET_TIME = 5
+local LOADING_SCREEN_TARGET_TIME = 7
 local loading_screen_time
-
-local S = minetest.get_translator(minetest.get_current_modname())
 
 local function supports_observers(x)
 	if x then
@@ -51,7 +49,7 @@ local function update_playertag(player, t, nametag, team_nametag, symbol_nametag
 		end
 	end
 
-		   nametag.object:set_observers(entity_players )
+	       nametag.object:set_observers(entity_players )
 	  team_nametag.object:set_observers(nametag_players)
 	symbol_nametag.object:set_observers(symbol_players )
 end
@@ -121,32 +119,31 @@ function ctf_modebase.map_chosen(map, ...)
 				hud_elem_type = "image",
 				position = {x = 0.5, y = 0.5},
 				image_scale = -100,
-				z_index = 1001,
-				texture = "[combine:1x1^[invert:rgba^[colorize:#141523:255^[opacity:130"
+				z_index = 1000,
+				texture = "[combine:1x1^[invert:rgba^[opacity:1^[colorize:#141523:255"
 			})
 
 			mapload_huds:add(p, "map_image", {
 				hud_elem_type = "image",
 				position = {x = 0.5, y = 0.5},
 				image_scale = -100,
-				z_index = 1000,
-				texture = map.dirname.."_screenshot.png^[contrast:-10:-80",
+				z_index = 1001,
+				texture = map.dirname.."_screenshot.png^[opacity:30",
 			})
 
 			mapload_huds:add(p, "loading_text", {
 				hud_elem_type = "text",
-				position = {x = 0.5, y = 0.4},
+				position = {x = 0.5, y = 0.5},
 				alignment = {x = "center", y = "up"},
 				text_scale = 2,
-				text = map.name .. ": " .. HumanReadable(ctf_modebase.current_mode) ..
-						" (" .. (ctf_modebase.current_mode_matches_played+1) .. "/" .. ctf_modebase.current_mode_matches .. ")",
+				text = "Loading Map: " .. map.name .. "...",
 				color = 0x7ec5ff,
 				z_index = 1002,
 			})
 			mapload_huds:add(p, {
 				hud_elem_type = "text",
-				position = {x = 0.5, y = 0.6},
-				alignment = {x = "center", y = "down"},
+				position = {x = 0.5, y = 0.75},
+				alignment = {x = "center", y = "center"},
 				text = random_messages.get_random_message(),
 				color = 0xffffff,
 				z_index = 1002,
@@ -161,7 +158,7 @@ end
 
 ctf_settings.register("teammate_nametag_style", {
 	type = "list",
-	description = S("Controls what style of nametag to use for teammates."),
+	description = "Controls what style of nametag to use for teammates.",
 	list = {"Minetest Nametag: Full", "Minetest Nametag: Symbol", "Entity Nametag"},
 	default = "1",
 	on_change = function(player, new_value)
@@ -177,21 +174,6 @@ local FLAG_CAPTURE_TIMER = 60 * 3
 local many_teams = false
 local team_list
 local teams_left
-local death_messages = {
-	["grenades_frag"] = {"blown up", "fragged"},
-	["knockback_grenade"] = {"sent flying", "doomed to fall"},
-	["black_hole_grenade"] = {"sucked into the void"},
-	["sword"] = {"killed", "sliced up"},
-	["axe"] = {"killed", "chopped up",},
-	["shovel"] = {"killed with the tool that dug your grave"},
-	["pick"] = {"killed", "mistaken for mese ore"},
-	["ctf_ranged"] = {"shot"},
-	["rifle"] = {"sniped"},
-	["default_water"] = {"drowned", "over-hydrated"},
-	["damage_cobble"] = {"mined a little too much damage cobble"},
-	["lava"] = {"tried to swim in lava", "took a hot bath"},
-	["fire"] = {"burnt to a crisp"},
-}
 
 local function calculate_killscore(player)
 	local match_rank = recent_rankings.players()[player] or {}
@@ -203,18 +185,18 @@ local function calculate_killscore(player)
 		end
 	end
 
-	-- minetest.log("ACTION", string.format(
-	-- 	"[KILLDEBUG] { og = %f, kills = %d, assists = %f, deaths = %d, score = %f, hp_healed = %f, attempts = %d, " ..
-	-- 			"reward_given_to_enemy = %f },",
-	-- 	math.max(1, math.round(kd * 7 * flag_multiplier)),
-	-- 	match_rank.kills or 1,
-	-- 	match_rank.kill_assists or 0,
-	-- 	match_rank.deaths or 1,
-	-- 	match_rank.score or 0,
-	-- 	match_rank.hp_healed or 0,
-	-- 	match_rank.flag_attempts or 0,
-	-- 	match_rank.reward_given_to_enemy or 0
-	-- ))
+	minetest.log("ACTION", string.format(
+		"[KILLDEBUG] { og = %f, kills = %d, assists = %f, deaths = %d, score = %f, hp_healed = %f, attempts = %d, " ..
+				"reward_given_to_enemy = %f },",
+		math.max(1, math.round(kd * 7 * flag_multiplier)),
+		match_rank.kills or 1,
+		match_rank.kill_assists or 0,
+		match_rank.deaths or 1,
+		match_rank.score or 0,
+		match_rank.hp_healed or 0,
+		match_rank.flag_attempts or 0,
+		match_rank.reward_given_to_enemy or 0
+	))
 
 	return math.max(1, math.round(kd * 7 * flag_multiplier))
 end
@@ -224,7 +206,6 @@ local damage_group_textures = {
 	knockback_grenade = "ctf_mode_nade_fight_knockback_grenade.png",
 	black_hole_grenade = "ctf_mode_nade_fight_black_hole_grenade.png",
 	damage_cobble = "ctf_map_damage_cobble.png",
-	landmine = "ctf_landmine_landmine.png",
 }
 
 local function get_weapon_image(hitter, tool_capabilities)
@@ -271,59 +252,6 @@ local function get_suicide_image(reason)
 	end
 
 	return image
-end
-
-local function send_death_message(player, killer, weapon_image)
-	local death_setting = ctf_settings.get(minetest.get_player_by_name(player), "send_death_message")
-	local assist_message = ""
-	local weapon_message
-	local hitters = ctf_combat_mode.get_other_hitters(player, killer)
-
-	local k_teamcolor = ctf_teams.get(killer)
-	if k_teamcolor then
-		k_teamcolor = ctf_teams.team[k_teamcolor].color
-	end
-	for key, data in pairs(death_messages) do
-		if weapon_image:find(tostring(key)) then
-			weapon_message = data[math.random(1,#data)]
-		end
-	end
-
-	if #hitters > 0 then
-		assist_message = ", assisted by "
-		for index, pname in ipairs(hitters) do
-			local a_teamcolor = ctf_teams.get(pname)
-			if a_teamcolor then
-				a_teamcolor = ctf_teams.team[a_teamcolor].color
-			end
-			if index == 1 then
-				assist_message = assist_message .. minetest.colorize(a_teamcolor or "white", pname)
-			elseif index == #hitters then
-				assist_message = assist_message .. ", and " .. minetest.colorize(a_teamcolor or "white", pname)
-			else
-				assist_message = assist_message .. ", " .. minetest.colorize(a_teamcolor or "white", pname)
-			end
-		end
-	end
-
-	if (death_setting == "true") then
-		if player ~= killer then
-			if weapon_message then
-				local death_message = "You were " .. weapon_message
-					.. " by " .. minetest.colorize(k_teamcolor, killer) .. assist_message .. "."
-				minetest.chat_send_player(player, death_message)
-			else
-				local death_message = "You were killed by "
-					.. minetest.colorize(k_teamcolor, killer) .. assist_message .. "."
-				minetest.chat_send_player(player, death_message)
-			end
-		end
-		if player == killer and #hitters == 0 then
-			local suicide_message = weapon_message or "suicided"
-			local death_message = "You " .. suicide_message .. assist_message .. "."
-			minetest.chat_send_player(player, death_message)
-		end
-	end
 end
 
 local function tp_player_near_flag(player)
@@ -425,10 +353,8 @@ local function end_combat_mode(player, reason, killer, weapon_image)
 			if reason ~= "punch" or killer == player then
 				if reason == "punch" then
 					ctf_kill_list.add(player, player, weapon_image)
-					send_death_message(player, killer, weapon_image)
 				else
 					ctf_kill_list.add("", player, get_suicide_image(reason))
-					send_death_message(player, player, get_suicide_image(reason))
 				end
 
 				killer, weapon_image = ctf_combat_mode.get_last_hitter(player)
@@ -442,13 +368,13 @@ local function end_combat_mode(player, reason, killer, weapon_image)
 			local total_enemy_reward = 0
 
 			local rewards = {kills = 1, score = killscore}
-			--local bounty = ctf_modebase.bounties.claim(player, killer)
+			local bounty = ctf_modebase.bounties.claim(player, killer)
 
-			-- if bounty then
-			-- 	for name, amount in pairs(bounty) do
-			-- 		rewards[name] = (rewards[name] or 0) + amount
-			-- 	end
-			-- end
+			if bounty then
+				for name, amount in pairs(bounty) do
+					rewards[name] = (rewards[name] or 0) + amount
+				end
+			end
 
 			recent_rankings.add(killer, rewards)
 			total_enemy_reward = total_enemy_reward + rewards.score
@@ -457,10 +383,9 @@ local function end_combat_mode(player, reason, killer, weapon_image)
 				ctf_kill_list.add(killer, player, weapon_image, comment)
 				hud_events.new(player, {
 					quick = false,
-					text = killer .. " " .. S("killed you for") .. " " .. rewards.score .." " .. S("points!"),
+					text = killer.." killed you for ".. rewards.score .." points!",
 					color = "warning",
 				})
-				send_death_message(player, killer, weapon_image)
 			end
 
 			-- share kill score with other hitters
@@ -490,26 +415,26 @@ end
 
 local function can_punchplayer(player, hitter)
 	if not ctf_modebase.match_started then
-		return false, S("The match hasn't started yet!")
+		return false, "The match hasn't started yet!"
 	end
 
 	local pname, hname = player:get_player_name(), hitter:get_player_name()
 	local pteam, hteam = ctf_teams.get(player), ctf_teams.get(hitter)
 
-	if ctf_modebase.is_immune(hname) then
-		return ctf_modebase.remove_immunity(hname)
+	if not ctf_modebase.remove_respawn_immunity(hitter) then
+		return false, "You can't attack while immune"
 	end
 
 	if not pteam then
-		return false, pname .. " " .. S("is not in a team!")
+		return false, pname .. " is not in a team!"
 	end
 
 	if not hteam then
-		return false, S("You are not in a team!")
+		return false, "You are not in a team!"
 	end
 
 	if pteam == hteam and pname ~= hname then
-		return false, pname .. " " .. S("is on your team!")
+		return false, pname .. " is on your team!"
 	end
 
 	return true
@@ -557,6 +482,8 @@ return {
 				end
 			end
 
+			minetest.delete_area(p1, p2)
+
 			delete_queue = {}
 		end
 
@@ -569,12 +496,6 @@ return {
 
 		if loading_screen_time then
 			local total_time = (minetest.get_us_time() - loading_screen_time) / 1e6
-
-			for _, p in pairs(ctf_teams.get_connected_players()) do
-				if mapload_huds:exists(p, "map_image") then
-					mapload_huds:clear(p, "map_image")
-				end
-			end
 
 			minetest.after(math.max(0, LOADING_SCREEN_TARGET_TIME - total_time), function()
 				mapload_huds:clear_all()
@@ -669,35 +590,38 @@ return {
 		local players_diff = best_players.s - worst_players.s
 
 		local rem_team = ctf_teams.get(player)
-		local player_rankings = recent_rankings.get(player) --["_"..pteam.."_score"]
+		local player_rankings = recent_rankings.get(player) --[pteam.."_score"]
 
 		if not rem_team or
-		math.max(player_rankings["_"..rem_team.."_kills"] or 0, player_rankings["_"..rem_team.."_deaths"] or 0) <= 6 then
+		math.max(player_rankings[rem_team.."_kills"] or 0, player_rankings[rem_team.."_deaths"] or 0) <= 6 then
 			player_rankings = rankings:get(player) or {}
 		else
-			player_rankings.kills  = player_rankings["_"..rem_team.."_kills"]  or 0
-			player_rankings.deaths = player_rankings["_"..rem_team.."_deaths"] or 1
+			player_rankings.kills  = player_rankings[rem_team.."_kills"]  or 0
+			player_rankings.deaths = player_rankings[rem_team.."_deaths"] or 1
 		end
 
-		local allowed_players_diff = (total_players / 10) + 1
+		local one_third     = math.ceil(0.34 * total_players)
 
 		-- Allocate player to remembered team unless teams are imbalanced
 		if rem_team and not ctf_modebase.flag_captured[rem_team] and
-		(worst_kd.kills <= total_players or actual_kd_diff <= 0.8) and players_diff <= (allowed_players_diff + 1) then
+		(worst_kd.kills <= total_players or actual_kd_diff <= 0.8) and players_diff <= one_third then
 			return rem_team
 		end
 
 		local pkd = (player_rankings.kills or 0) / (player_rankings.deaths or 1)
 
+		local one_fourth     = math.ceil(0.25 * total_players)
 		local avg = (kd_diff + actual_kd_diff) / 2
+		local pcount_diff_limit = (
+			(players_diff <= math.min(one_fourth, 1)) or
+			(pkd >= 1.8 and players_diff <= math.min(one_third, 2))
+		)
 		if best_kd.kills + worst_kd.kills >= 30 then
 			avg = actual_kd_diff
 		end
 
-		local result = (players_diff <= allowed_players_diff) and (
-			(best_kd.kills + worst_kd.kills >= 30 and best_kd.t == best_players.t) or
-			(pkd >= math.min(1, kd_diff/2) and avg >= 0.4)
-		)
+		local result = pcount_diff_limit and ((best_kd.kills + worst_kd.kills >= 30 and best_kd.t == best_players.t) or
+				(pkd >= math.min(1, kd_diff/2) and avg >= 0.4))
 
 		if players_diff == 0 or result then
 			return worst_kd.t
@@ -709,7 +633,7 @@ return {
 		if not ctf_modebase.match_started then
 			tp_player_near_flag(player)
 
-			return S("You can't take the enemy flag during build time!")
+			return "You can't take the enemy flag during build time!"
 		end
 	end,
 	on_flag_take = function(player, teamname)
@@ -717,7 +641,7 @@ return {
 		local pteam = ctf_teams.get(player)
 		local tcolor = ctf_teams.team[pteam].color
 
-		ctf_modebase.remove_immunity(pname)
+		ctf_modebase.remove_immunity(player)
 		playertag.set(player, playertag.TYPE_BUILTIN, tcolor)
 
 		local text = " has taken the flag"
@@ -803,19 +727,19 @@ return {
 
 			capture_reward = capture_reward + math.min(score, 800)
 
-			-- minetest.log("action", string.format(
-			-- 	"[CAPDEBUG] div: %.1f {team_score = %d, capture_score = %d, connected_players = %d, lost_team_count = %d, "..
-			-- 	"player_attempts = %d, time = %d, winteam_score = %d, \"%s\"},",
-			-- 	team_score / score,
-			-- 	team_score,
-			-- 	score,
-			-- 	#ctf_teams.get_connected_players(),
-			-- 	ctf_teams.online_players[lost_team].count,
-			-- 	player_scores[pname].flag_attempts or 0,
-			-- 	os.time() - ctf_map.start_time,
-			-- 	team_scores[pteam].score or 0,
-			-- 	many_teams and "many teams" or "2 teams"
-			-- ))
+			minetest.log("action", string.format(
+				"[CAPDEBUG] div: %.1f {team_score = %d, capture_score = %d, connected_players = %d, lost_team_count = %d, "..
+				"player_attempts = %d, time = %d, winteam_score = %d, \"%s\"},",
+				team_score / score,
+				team_score,
+				score,
+				#ctf_teams.get_connected_players(),
+				ctf_teams.online_players[lost_team].count,
+				player_scores[pname].flag_attempts or 0,
+				os.time() - ctf_map.start_time,
+				team_scores[pteam].score or 0,
+				many_teams and "many teams" or "2 teams"
+			))
 		end
 
 		local text = string.format(" has captured the flag and got %d points", capture_reward)
@@ -837,7 +761,7 @@ return {
 		local healers = ctf_combat_mode.get_healers(pname)
 		for teammate in pairs(ctf_teams.online_players[pteam].players) do
 			if teammate ~= pname then
-				local teammate_value = (recent_rankings.get(teammate)["_"..pteam.."_score"] or 0) / (team_score or 1)
+				local teammate_value = (recent_rankings.get(teammate)[pteam.."_score"] or 0) / (team_score or 1)
 
 				if table.indexof(healers, teammate) ~= -1 then
 					teammate_value = teammate_value + ((#ctf_teams.get_connected_players() / 10) / #healers)
@@ -898,9 +822,7 @@ return {
 		player:hud_set_hotbar_image("gui_hotbar.png^[colorize:" .. tcolor .. ":128")
 		player:hud_set_hotbar_selected_image("gui_hotbar_selected.png^[multiply:" .. tcolor)
 
-		if player_api.players[player:get_player_name()] then
-			player_api.set_texture(player, 1, ctf_cosmetics.get_skin(player))
-		end
+		player_api.set_texture(player, 1, ctf_cosmetics.get_skin(player))
 
 		recent_rankings.set_team(player, new_team)
 
@@ -943,7 +865,7 @@ return {
 	get_chest_access = function(pname)
 		local rank = rankings:get(pname)
 		local player = minetest.get_player_by_name(pname)
-		local pro_chest = player and ctf_core.meta_get_int(pname, "ctf_rankings:pro_chest:"..
+		local pro_chest = player and player:get_meta():get_int("ctf_rankings:pro_chest:"..
 				(ctf_modebase.current_mode or "")) >= 1
 		local deny_pro = "You need to have more than 1.4 kills per death, "..
 		                 "5 captures, and at least 8,000 score to access the pro section."
@@ -999,7 +921,7 @@ return {
 	end,
 	on_healplayer = function(player, patient, amount)
 		if not ctf_modebase.match_started then
-			return S("The match hasn't started yet!")
+			return "The match hasn't started yet!"
 		end
 
 		local score = nil
@@ -1009,7 +931,7 @@ return {
 		end
 
 		ctf_combat_mode.add_healer(patient, player, 60)
-		recent_rankings.add(player, {hp_healed = math.round(amount), score = score}, true)
+		recent_rankings.add(player, {hp_healed = amount, score = score}, true)
 	end,
 	initial_stuff_item_levels = {
 		pick = function(item)
@@ -1044,10 +966,3 @@ return {
 }
 
 end
-
-ctf_settings.register("send_death_messages", {
-	type = "bool",
-	label = "Receive death messages.",
-	description = "When enabled, you will receive a death message whenever you die stating who killed you.",
-	default = "true",
-})

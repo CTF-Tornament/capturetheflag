@@ -6,14 +6,12 @@ local timer = nil
 
 ctf_modebase.build_timer = {}
 
-local S = minetest.get_translator(minetest.get_current_modname())
-
 local function timer_func(time_left)
 	for _, player in pairs(minetest.get_connected_players()) do
-		local time_str = S("Removing Barrier").."..."
+		local time_str = "Removing Barrier..."
 
 		if time_left > 0 then
-			time_str = S("@1m @2s until match begins!", math.floor(time_left / 60), math.floor(time_left % 60))
+			time_str = string.format("%dm %ds until match begins!", math.floor(time_left / 60), math.floor(time_left % 60))
 		end
 
 		if not hud:exists(player, "build_timer") then
@@ -35,7 +33,7 @@ local function timer_func(time_left)
 		if pteam and tpos1 and not ctf_core.pos_inside(player:get_pos(), tpos1, tpos2) then
 			hud_events.new(player, {
 				quick = true,
-				text = S("You can't cross the barrier until build time is over!"),
+				text = "You can't cross the barrier until build time is over!",
 				color = "warning",
 			})
 			player:set_pos(ctf_map.current_map.teams[pteam].flag_pos)
@@ -70,9 +68,9 @@ function ctf_modebase.build_timer.finish()
 			end
 
 			hud:remove_all()
-			local text = S("Build time is over!")
+			local text = "Build time is over!"
 			minetest.chat_send_all(text)
-			ctf_modebase.announce(minetest.get_translated_string("en", text))
+			ctf_modebase.announce(text)
 
 			ctf_modebase.on_match_start()
 
@@ -110,7 +108,7 @@ minetest.is_protected = function(pos, pname, ...)
 	then
 		hud_events.new(pname, {
 			quick = true,
-			text = S("You can't interact outside of your team territory during build time!"),
+			text = "You can't interact outside of your team territory during build time!",
 			color = "warning",
 		})
 
@@ -121,13 +119,13 @@ minetest.is_protected = function(pos, pname, ...)
 end
 
 minetest.register_chatcommand("ctf_start", {
-	description = S("Skip build time"),
+	description = "Skip build time",
 	privs = {ctf_admin = true},
 	func = function(name, param)
 		minetest.log("action", string.format("[ctf_admin] %s ran /ctf_start", name))
 
 		ctf_modebase.build_timer.finish()
 
-		return true, S("Build time ended")
+		return true, "Build time ended"
 	end,
 })

@@ -145,22 +145,6 @@ end
 
 local player_timers = {}
 
-local function get_team_players(pname)
-	local result = {}
-	local team = ctf_teams.get(pname)
-
-	if not team then return result end
-
-	for _, p in pairs(minetest.get_connected_players()) do
-		local name = p:get_player_name()
-		if ctf_teams.get(name) == team then
-			table.insert(result, name)
-		end
-	end
-
-	return result
-end
-
 local function update_timer(pname)
 	if player_timers[pname] then
 		local timeleft = player_timers[pname]
@@ -171,23 +155,9 @@ local function update_timer(pname)
 		else
 			player_timers[pname] = timeleft - 1
 
-			local text = string.format("%dm %ds left to capture", math.floor(timeleft / 60), math.floor(timeleft % 60))
-			local text2 = string.format(pname .. " capture time: %dm %ds", math.floor(timeleft / 60), math.floor(timeleft % 60))
-				if hud:exists(pname, "flag_timer") then
-					hud:change(pname, "flag_timer", {text = text})
-				end
-
-			for _, member in ipairs(get_team_players(pname)) do
-				if hud:exists(member, "flag_timer_team") then
-					hud:change(member, "flag_timer_team", {text = text2})
-				end
-			end
-
-			for _, enemies in ipairs(core.get_connected_players()) do
-				if hud:exists(enemies, "flag_timer_enemy") then
-					hud:change(enemies, "flag_timer_enemy", {text = text2 .. " (enemy)"})
-				end
-			end
+			hud:change(pname, "flag_timer", {
+				text = string.format("%dm %ds left to capture", math.floor(timeleft / 60), math.floor(timeleft % 60))
+			})
 
 			minetest.after(1, update_timer, pname)
 		end
@@ -208,18 +178,6 @@ function ctf_modebase.flag_huds.track_capturer(player, time)
 			text_scale = 2
 		})
 
-		for _, member in ipairs(get_team_players(player)) do
-			if not hud:exists(member, "flag_timer_team") and not hud:exists(member, "flag_timer") then
-				hud:add(member, "flag_timer_team", {
-					hud_elem_type = "text",
-					position = {x = 0.5, y = 0},
-					alignment = {x = "center", y = "down"},
-					color = 0x22BB22,
-					text_scale = 2
-				})
-			end
-		end
-
 		update_timer(player)
 	else
 		player_timers[player] = time -- Player already has a flag, just reset their capture timer
@@ -231,18 +189,16 @@ end
 function ctf_modebase.flag_huds.untrack_capturer(player)
 	player = PlayerName(player)
 
-	local members = get_team_players(player)
+	if hud:get(player, "flag_timer") then
+		hud:remove(player, "flag_timer")
+	end
 
 	player_timers[player] = nil
-
-	for _, member in ipairs(members) do
-		if not player_timers[member] and hud:exists(member, "flag_timer_team") then
-			hud:remove(member, "flag_timer_team")
-		elseif not player_timers[member] and hud:exists(member, "flag_timer") then
-			hud:remove(member, "flag_timer")
-		end
-	end
 
 	update()
 end
 
+ctf_api.register_on_match_end(function()
+	hud:clear_all()
+	player_timers = {}
+end)

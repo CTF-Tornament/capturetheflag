@@ -1,11 +1,38 @@
-local S = minetest.get_translator(minetest.get_current_modname())
+local function check_hit(pos1, pos2, obj)
+	local ray = minetest.raycast(pos1, pos2, true, false)
+	local hit = ray:next()
 
-local fragdef_small = table.copy(minetest.registered_craftitems["ctf_grenades:frag"].grenade)
-fragdef_small.description = S("Firecracker (Hurts anyone near blast)")
+	-- Skip over non-normal nodes like ladders, water, doors, glass, leaves, etc
+	-- Also skip over all objects that aren't the target
+	-- Any collisions within a 1 node distance from the target don't stop the grenade
+	while hit and (
+		(
+		 hit.type == "node"
+		 and
+		 (
+			hit.intersection_point:distance(pos2) <= 1
+			or
+			not minetest.registered_nodes[minetest.get_node(hit.under).name].walkable
+		 )
+		)
+		or
+		(
+		 hit.type == "object" and hit.ref ~= obj
+		)
+	) do
+		hit = ray:next()
+	end
+
+	if hit and hit.type == "object" and hit.ref == obj then
+		return true
+	end
+end
+
+local fragdef_small = table.copy(minetest.registered_craftitems["grenades:frag"].grenade)
+fragdef_small.description = "Firecracker (Hurts anyone near blast)"
 fragdef_small.image = "ctf_mode_nade_fight_firecracker_grenade.png"
 fragdef_small.explode_radius = 4
-fragdef_small.damage_max = 16
-fragdef_small.damage_min = 8
+fragdef_small.explode_damage = 16
 fragdef_small.clock = 1.7
 
 local old_explode = fragdef_small.on_explode
@@ -30,8 +57,8 @@ local sounds = {}
 
 local black_hole_radius = 4.5
 grenades.register_grenade("ctf_mode_nade_fight:black_hole_grenade", {
-	description = S("Void Present, sucks players in and freezes them temporarily.")..
-			"\n".. S("Grenades thrown while sucked in will instantly explode. All damage recieved is doubled"),
+	description = "Void Present, sucks players in and freezes them temporarily."..
+			"\nGrenades thrown while sucked in will instantly explode. All damage recieved is doubled",
 	image = "ctf_mode_nade_fight_black_hole_grenade.png",
 	clock = 1.8,
 	on_collide = function(def, obj)
@@ -117,12 +144,16 @@ grenades.register_grenade("ctf_mode_nade_fight:black_hole_grenade", {
 				local headpos = vector.offset(v:get_pos(), 0, v:get_properties().eye_height, 0)
 				local footdist = vector.distance(pos, footpos)
 				local headdist = vector.distance(pos, headpos)
+				local target_head = false
 
-				-- Check the closest distance first, then the farther one
-				local target_head = footdist >= headdist
+				if footdist >= headdist then
+					target_head = true
+				end
 
-				if ctf_grenades.check_hit(pos, target_head and headpos or footpos, v, black_hole_radius)
-				or ctf_grenades.check_hit(pos, target_head and footpos or headpos, v, black_hole_radius) then
+				local hit_pos1 = check_hit(pos, target_head and headpos or footpos, v)
+
+				-- Check the closest distance, but if that fails try targeting the farther one
+				if hit_pos1 or check_hit(pos, target_head and footpos or headpos, v) then
 					if player then
 						v:punch(player, 1, {
 							punch_interval = 1,
@@ -185,7 +216,7 @@ local KNOCKBACK_AMOUNT = 40
 local KNOCKBACK_AMOUNT_WITH_FLAG = 25
 local KNOCKBACK_RADIUS = 3
 grenades.register_grenade("ctf_mode_nade_fight:knockback_grenade", {
-	description = S("Knockback Grenade, players within a very small area take extreme knockback"),
+	description = "Knockback Grenade, players within a very small area take extreme knockback",
 	image = "ctf_mode_nade_fight_knockback_grenade.png",
 	clock = 1.8,
 	on_collide = function()
@@ -301,8 +332,7 @@ for idx, info in ipairs(grenade_list) do
 	local def = minetest.registered_items[info.name]
 
 	minetest.register_tool("ctf_mode_nade_fight:grenade_tool_"..idx, {
-		description = def.description..minetest.colorize("gold", "\n"..
-			S("Rightclick off cooldown to switch to other grenades")),
+		description = def.description..minetest.colorize("gold", "\nRightclick off cooldown to switch to other grenades"),
 		inventory_image = def.inventory_image,
 		wield_image = def.inventory_image,
 		inventory_overlay = "ctf_modebase_special_item.png",
@@ -337,7 +367,7 @@ for idx, info in ipairs(grenade_list) do
 				pointed_def = minetest.registered_nodes[node.name]
 			end
 
-			if node and pointed_def and pointed_def.on_rightclick then
+			if node and pointed_def.on_rightclick then
 				return minetest.item_place(itemstack, user, pointed)
 			else
 				return swap_next_grenade(itemstack, user, pointed)

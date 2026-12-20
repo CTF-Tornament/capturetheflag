@@ -1,51 +1,29 @@
 ctf_modebase.player = {}
 
-local S = minetest.get_translator(minetest.get_current_modname())
-
 ctf_settings.register("auto_trash_stone_swords", {
 	type = "bool",
-	label = S("Auto-trash stone swords when you pick up a better sword"),
-	description = S("Only triggers when picking up swords from the ground"),
-	default = "false"
-})
-
-ctf_settings.register("manual_initial_stuff_ordering", {
-	type = "bool",
-	label = S("Manual initial stuff ordering"),
-	description = S("Lets you manually choose the order of your items after respawning"),
+	label = "Auto-trash stone swords when you pick up a better sword",
+	description = "Only triggers when picking up swords from the ground",
 	default = "false"
 })
 
 ctf_settings.register("auto_trash_stone_tools", {
 	type = "bool",
-	label = S("Auto-trash stone tools when you pick up a better one"),
-	description = S("Only triggers when picking up tools from the ground"),
+	label = "Auto-trash stone tools when you pick up a better one",
+	description = "Only triggers when picking up tools from the ground",
 	default = "false"
 })
 
 ctf_settings.register("flag_sound_volume", {
 	type = "bar",
-	label = S("Flag Sound Volume"),
+	label = "Flag Sound Volume",
 	default = "10",
 	min = 0,
 	max = 20,
 	step = 1,
 })
 
-local DEFAULT_VOLUMETRIC_LIGHTING = 10
-ctf_settings.register("volumetric_lighting", {
-	type = "bar",
-	label = S("Volumetric Lighting Strength"),
-	default = tostring(DEFAULT_VOLUMETRIC_LIGHTING),
-	min = 0,
-	max = 50,
-	step = 1,
-	on_change = function(player)
-		ctf_modebase.player.update(player)
-	end
-})
-
-local simplify_item_name = function(iname)
+local simplify_for_saved_stuff = function(iname)
 	if not iname or iname == "" then return iname end
 
 	local match
@@ -88,15 +66,11 @@ local simplify_item_name = function(iname)
 	return iname
 end
 
--- Changes made to get_initial_stuff() below should also be made to
--- is_initial_stuff() here. Names are compared simplified so e.g. tool
--- upgrades still match their cached positions.
-local function is_initial_stuff(player, iname)
-	local want = simplify_item_name(iname)
+local function is_initial_stuff(player, i)
 	local mode = ctf_modebase:get_current_mode()
 	if mode and mode.stuff_provider then
 		for _, item in ipairs(mode.stuff_provider(player)) do
-			if simplify_item_name(ItemStack(item):get_name()) == want then
+			if ItemStack(item):get_name() == i then
 				return true
 			end
 		end
@@ -104,107 +78,46 @@ local function is_initial_stuff(player, iname)
 
 	if ctf_map.current_map and ctf_map.current_map.initial_stuff then
 		for _, item in ipairs(ctf_map.current_map.initial_stuff) do
-			if simplify_item_name(ItemStack(item):get_name()) == want then
+			if ItemStack(item):get_name() == i then
 				return true
 			end
 		end
 	end
 end
 
--- Local per-mode cache of spawn ordering: flat key -> { [name] = slot }.
-local spawn_order_cache = {}
-
-local function get_spawn_order_key(player)
-	local mode = ctf_modebase:get_current_mode()
-	if mode and mode.get_spawn_order_key then
-		return mode.get_spawn_order_key(player)
-	end
-	return player:get_player_name()
-end
-
--- Saves the positions of the player's current main inventory as their spawn
--- ordering for this mode. Only initial stuff items are recorded, using
--- simplified names so e.g. tool upgrades still match.
-function ctf_modebase.player.save_initial_stuff_positions(player)
+function ctf_modebase.player.save_initial_stuff_positions(player, soft)
 	if not ctf_modebase.current_mode then return end
 
-	local ssp = {}
-	for i, stack in ipairs(player:get_inventory():get_list("main")) do
-		local n = stack:get_name()
+	local inv = player:get_inventory()
+	local meta = player:get_meta()
+	local ssp = meta:get_string("ctf_modebase:player:initial_stuff_positions:"..ctf_modebase.current_mode)
+
+	if ssp == "" then
+		ssp = {}
+	else
+		ssp = minetest.deserialize(ssp)
+	end
+
+	local done = {}
+	for i, s in pairs(inv:get_list("main")) do
+		local n = s:get_name()
+
 		if n ~= "" and is_initial_stuff(player, n) then
-			local k = simplify_item_name(n)
-			if not ssp[k] then
-				ssp[k] = i
-			end
-		end
-	end
+			local k = simplify_for_saved_stuff(n:match("[^%s]*"))
 
-	spawn_order_cache[get_spawn_order_key(player)] = ssp
-end
-
--- Arranges stacks using cached positions. The hotbar (slots 1-8) keeps its
--- exact positions; everything else is appended in cached slot order.
--- Only whole stacks are ever moved, never split. Returns the arranged
--- list and whether any stack had no cached position.
-local function arrange_by_cache(stacks, ssp)
-	local hotbar = {}
-	local rest = {}
-	local has_new = false
-	for _, stack in ipairs(stacks) do
-		if not stack:is_empty() then
-			local idx = ssp and ssp[simplify_item_name(stack:get_name())]
-			if idx and idx >= 1 and idx <= 8 and not hotbar[idx] then
-				hotbar[idx] = stack
-			else
-				if not idx then
-					has_new = true
+			if not soft or not ssp[k] then
+				if not done[k] or (i < ssp[k]) then
+					ssp[k] = i
+					done[k] = true
 				end
-				table.insert(rest, {stack = stack, order = idx or math.huge})
 			end
 		end
 	end
 
-	table.sort(rest, function(a, b)
-		if a.order ~= b.order then
-			return a.order < b.order
-		end
-		return a.stack:get_name() < b.stack:get_name()
-	end)
-
-	local arranged = {}
-	for i = 1, 8 do
-		arranged[i] = hotbar[i] or ItemStack("")
-	end
-	for _, entry in ipairs(rest) do
-		table.insert(arranged, entry.stack)
-	end
-
-	return arranged, has_new
+	meta:set_string("ctf_modebase:player:initial_stuff_positions:"..ctf_modebase.current_mode, minetest.serialize(ssp))
 end
 
--- Drops excess stacks at the player's feet on the next server step.
--- Deferred because give_initial_stuff() runs before respawn/teleport
--- positioning has finished, so get_pos() is stale when this is called.
--- Only whole stacks are ever moved, never split.
-local function drop_excess(pname, arranged, size)
-	if #arranged <= size then return end
-	core.log("error", "[ctf_modebase] give_initial_stuff: "..
-		"more spawn stacks than inventory slots, dropping extras at feet")
-	local dropped = {}
-	while #arranged > size do
-		table.insert(dropped, 1, table.remove(arranged))
-	end
-	minetest.after(0, function()
-		local player = core.get_player_by_name(pname)
-		if not player then return end
-		local pos = player:get_pos()
-		for _, stack in ipairs(dropped) do
-			core.add_item(pos, stack)
-		end
-	end)
-end
-
--- Changes made to is_initial_stuff() above should also be made to this function
+-- Changes made to this function should also be made to is_initial_stuff() above
 local function get_initial_stuff(player, f)
 	local mode = ctf_modebase:get_current_mode()
 	if mode and mode.stuff_provider then
@@ -220,85 +133,11 @@ local function get_initial_stuff(player, f)
 	end
 end
 
-local initial_stuff_shown = {}
-local moved = {}
-
-local function handle_remaining_initial_stuff(player)
-	local inv = player:get_inventory()
-
-	if moved[player:get_player_name()] then
-		moved[player:get_player_name()] = nil
-		local last_added = 8
-		for _, stack in ipairs(inv:get_list("initial_stuff")) do
-			local added = false
-			for i=last_added+1, 32, 1 do
-				if inv:get_stack("main", i):is_empty() then
-					inv:set_stack("main", i, stack)
-					added = true
-					break
-				end
-			end
-
-			if not added then
-				inv:add_item("main", stack)
-			end
-		end
-	else
-		inv:set_list("main", inv:get_list("initial_stuff"))
-	end
-
-	inv:set_list("initial_stuff", {})
-	initial_stuff_shown[player:get_player_name()] = nil
-
-	ctf_modebase.player.save_initial_stuff_positions(player)
-end
-
-local old_show_formspec = core.show_formspec
-function core.show_formspec(playername, formname, ...)
-	if initial_stuff_shown[playername] and formname ~= "ctf_modebase:initial_stuff" then
-		handle_remaining_initial_stuff(core.get_player_by_name(playername))
-	end
-
-	old_show_formspec(playername, formname, ...)
-end
-
-local old_ctfgui_show_formspec = ctf_gui.show_formspec
-function ctf_gui.show_formspec(player, formname, ...)
-	local playername = PlayerName(player)
-	if initial_stuff_shown[playername] and formname ~= "ctf_modebase:initial_stuff" then
-		handle_remaining_initial_stuff(core.get_player_by_name(playername))
-	end
-
-	old_ctfgui_show_formspec(player, formname, ...)
-end
-
-core.register_allow_player_inventory_action(function(player, action, inventory, inventory_info)
-	if inventory_info.to_list == "initial_stuff" then
-		return 0
-	elseif inventory_info.from_list == "initial_stuff" then
-		moved[player:get_player_name()] = true
-	end
-end)
-
-core.register_on_player_receive_fields(function(player, formname, fields)
-	if formname == "ctf_modebase:initial_stuff" and fields.quit then
-		handle_remaining_initial_stuff(player)
-	end
-end)
-
 function ctf_modebase.player.give_initial_stuff(player)
-	local pname = player:get_player_name()
-	minetest.log("action", "Giving initial stuff to player " .. pname)
+	minetest.log("action", "Giving initial stuff to player " .. player:get_player_name())
 
 	local inv = player:get_inventory()
-
-	local target_inv = "main"
-	if ctf_settings.get(player, "manual_initial_stuff_ordering") == "true" then
-		target_inv = "initial_stuff"
-		inv:set_size("initial_stuff", 8*4)
-		inv:set_list("initial_stuff", inv:get_list("main"))
-		inv:set_list("main", {})
-	end
+	local meta = player:get_meta()
 
 	local item_level = {}
 	get_initial_stuff(player, function(item)
@@ -316,7 +155,7 @@ function ctf_modebase.player.give_initial_stuff(player)
 							if not item_level[itype].keep then
 								-- minetest.log(dump(item_level[itype].item:get_name()).." r< "..dump(item:get_name()))
 
-								inv:remove_item(target_inv, item_level[itype].item)
+								inv:remove_item("main", item_level[itype].item)
 							end
 
 							item_level[itype] = {level = ilevel, item = item, keep = keep}
@@ -335,57 +174,58 @@ function ctf_modebase.player.give_initial_stuff(player)
 			end
 		end
 
-		inv:remove_item(target_inv, item)
-		inv:add_item(target_inv, item)
+		inv:remove_item("main", item)
+		inv:add_item("main", item)
 	end)
 
-	if target_inv == "initial_stuff" then
-		local ssp = spawn_order_cache[get_spawn_order_key(player)]
+	-- Check for new items not yet in the order list
+	ctf_modebase.player.save_initial_stuff_positions(player, true)
 
-		if ssp then
-			local initial, other = {}, {}
-			for _, stack in ipairs(inv:get_list("initial_stuff")) do
-				if not stack:is_empty() then
-					if is_initial_stuff(player, stack:get_name()) then
-						table.insert(initial, stack)
-					else
-						table.insert(other, stack)
-					end
+	local saved_stuff_positions = meta:get_string(
+		"ctf_modebase:player:initial_stuff_positions:"..ctf_modebase.current_mode
+	)
+
+	if saved_stuff_positions == "" then
+		saved_stuff_positions = {}
+	else
+		saved_stuff_positions = minetest.deserialize(saved_stuff_positions)
+	end
+
+	local new = {}
+	local tmp = {}
+	local current = inv:get_list("main")
+	for search, idx in pairs(saved_stuff_positions) do
+		for sidx, stack in ipairs(current) do
+			if stack then
+				local sname = simplify_for_saved_stuff(stack:get_name())
+
+				if sname ~= "" and sname:match(search) then
+					tmp[stack] = idx
+					current[sidx] = false
 				end
 			end
-
-			local arranged, has_new = arrange_by_cache(initial, ssp)
-
-			for _, stack in ipairs(other) do
-				table.insert(arranged, stack)
-			end
-
-			if not has_new then
-				drop_excess(pname, arranged, inv:get_size("main"))
-				inv:set_list("main", arranged)
-				inv:set_list("initial_stuff", {})
-				return
-			end
-
-			-- New items the cache doesn't know: reshow the formspec
-			-- with the cached order applied so they can be placed
-			drop_excess(pname, arranged, inv:get_size("initial_stuff"))
-			inv:set_list("initial_stuff", arranged)
 		end
-
-		core.show_formspec(
-			pname,
-			"ctf_modebase:initial_stuff",
-			sfinv.make_formspec(
-				player,
-				{nav_titles={}},
-				"label[0,0;Items will be added to your inventory when form is closed]"..
-					"list[current_player;initial_stuff;0,1;8,4;]listring[]",
-				true
-			)
-		)
-		initial_stuff_shown[pname] = true
 	end
+
+	for stack, idx in pairs(tmp) do
+		if not new[idx] then
+			new[idx] = stack
+		end
+	end
+
+	for stack, idx in pairs(tmp) do
+		if new[idx] ~= stack then
+			table.insert(new, stack)
+		end
+	end
+
+	for _, stack in ipairs(current) do
+		if stack then
+			table.insert(new, stack)
+		end
+	end
+
+	inv:set_list("main", new)
 end
 
 if minetest.register_on_item_pickup then
@@ -404,7 +244,7 @@ if minetest.register_on_item_pickup then
 							local cprio = func(compare)
 
 							if cprio and cprio < priority then
-								local item, typ = simplify_item_name(compare:get_name())
+								local item, typ = simplify_for_saved_stuff(compare:get_name())
 								--minetest.log(dump(item)..dump(typ))
 								inv:set_stack("main", i, itemstack)
 
@@ -452,7 +292,7 @@ minetest.register_on_player_inventory_action(function(player, action, inv, inv_i
 						local cprio = func(compare)
 
 						if cprio and cprio < priority then
-							local item, typ = simplify_item_name(compare:get_name())
+							local item, typ = simplify_for_saved_stuff(compare:get_name())
 							--minetest.log(dump(item)..dump(typ))
 							inv:set_stack("main", i, inv_info.stack)
 
@@ -513,10 +353,6 @@ local function nil_to_default(x, default)
 	end
 end
 
-core.register_on_player_hpchange(function(player, hp_change, reason)
-	return hp_change
-end, true)
-
 function ctf_modebase.player.update(player)
 	-- Set skyboxes, shadows and physics
 
@@ -526,14 +362,7 @@ function ctf_modebase.player.update(player)
 
 		skybox.set(player, table.indexof(ctf_map.skyboxes, map.skybox)-1)
 
-		player:set_lighting({
-			shadows = {
-				intensity = map.enable_shadows,
-			},
-			volumetric_light = {
-				strength = (tonumber(ctf_settings.get(player, "volumetric_lighting")) or DEFAULT_VOLUMETRIC_LIGHTING)/100,
-			},
-		})
+		player:set_lighting({shadows = {intensity = map.enable_shadows}})
 
 		physics.set(player:get_player_name(), "ctf_modebase:map_physics", {
 			speed = map.phys_speed,
@@ -554,10 +383,6 @@ function ctf_modebase.player.is_playing(player)
 	return true
 end
 
-ctf_api.register_on_mode_start(function()
-	spawn_order_cache = {}
-end)
-
 ctf_api.register_on_new_match(function()
 	for _, player in pairs(minetest.get_connected_players()) do
 		if ctf_modebase.player.is_playing(player) then
@@ -577,7 +402,6 @@ if ctf_core.settings.server_mode ~= "mapedit" then
 end
 
 minetest.register_on_joinplayer(function(player)
-	player:set_properties({hp_max = minetest.PLAYER_MAX_HP_DEFAULT})
 	player:set_hp(player:get_properties().hp_max)
 
 	local inv = player:get_inventory()
@@ -587,26 +411,10 @@ minetest.register_on_joinplayer(function(player)
 	end
 
 	inv:set_list("craft", {})
-	inv:set_list("crafting", {})
-	inv:set_list("craftresult", {})
 
-	inv:set_size("craft", 0)
-	inv:set_size("crafting", 0)
+	inv:set_size("craft", 1)
 	inv:set_size("craftresult", 0)
 	inv:set_size("hand", 0)
 
 	ctf_modebase.player.update(player)
-end)
-
-minetest.register_on_item_pickup(function(itemstack, picker)
-	local playerinv = picker:get_inventory()
-	local leftovers = playerinv:add_item("main", itemstack)
-	if leftovers:get_count() > 0 then
-		hud_events.new(picker, {
-			text= "Your inventory is full !",
-			color= "warning",
-			quick=true
-		})
-	end
-	return leftovers
 end)

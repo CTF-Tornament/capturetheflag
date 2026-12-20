@@ -5,29 +5,27 @@ local CLASS_SWITCH_COOLDOWN = 30
 
 local classes = {}
 
-local S = minetest.get_translator(minetest.get_current_modname())
-
 local class_list = {"knight", "ranged", "support"}
 local class_props = {
 	knight = {
 		name = "Knight",
 		color = "grey",
-		description = S("High HP class with a sword capable of short damage bursts"),
+		description = "High HP class with a sword capable of short damage bursts",
 		hp_max = 30,
 		visual_size = vector.new(0.1, 0.05, 0.1),
 		items = {
 			"ctf_mode_classes:knight_sword",
 		},
 		disallowed_items = {
-			"ctf_ranged:sniper_magnum",
 			"ctf_ranged:rifle",
 			"ctf_ranged:smg",
+			"ctf_ranged:sniper_magnum",
 		},
 	},
 	support = {
 		name = "Support",
 		color = "cyan",
-		description = S("Helper class with healing bandages, an immunity ability, and building gear"),
+		description = "Helper class with healing bandages, an immunity ability, and building gear",
 		physics = {speed = 1.1},
 		items = {
 			"ctf_mode_classes:support_bandage",
@@ -35,11 +33,11 @@ local class_props = {
 			"default:cobble 99",
 		},
 		disallowed_items = {
-			"ctf_ranged:sniper_magnum",
 			"ctf_ranged:rifle",
 			"ctf_ranged:smg",
 			"ctf_ranged:shotgun",
 			"ctf_melee:",
+			"ctf_ranged:sniper_magnum",
 		},
 		disallowed_items_markup = {
 			["ctf_melee:"] = "default_tool_steelsword.png^ctf_modebase_group.png",
@@ -48,7 +46,7 @@ local class_props = {
 	ranged = {
 		name = "Scout",
 		color = "orange",
-		description = S("Ranged class with a scoped rifle/grenade launcher and a scaling ladder for reaching high places"),
+		description = "Ranged class with a scoped rifle/grenade launcher and a scaling ladder for reaching high places",
 		visual_size = vector.new(-0.1, 0.0, -0.1),
 		items = {
 			"ctf_mode_classes:ranged_rifle_loaded",
@@ -60,21 +58,7 @@ local class_props = {
 		disallowed_items_markup = {
 			["ctf_melee:"] = "default_tool_steelsword.png^ctf_modebase_group.png",
 		},
-	},
-	-- hunter = {
-	-- 	name = "Hunter",
-	-- 	color = "red",
-	-- 	description = S("Melee/ranged class that hunts down a random enemy player.\n"..
-	-- 			"Both the hunter and their target can see each other's positions, with a few seconds delay. "..
-	-- 			"The hunter's damage is buffed against their target, and nerfed against everyone else. "..
-	-- 			"They heal upon killing their target"),
-	-- 	items = {
-	-- 		"ctf_melee:sword_steel",
-	-- 		"ctf_ranged:pistol_loaded",
-	-- 		"ctf_mode_classes:hunter_token",
-	-- 	},
-	-- 	disallowed_items = {}
-	-- }
+	}
 }
 
 minetest.register_on_mods_loaded(function()
@@ -122,31 +106,36 @@ end
 --- Knight Sword
 --
 
+-- ctf_melee.register_sword("ctf_mode_classes:knight_sword", {
+-- 	description = "Knight Sword",
+-- 	inventory_image = "default_tool_bronzesword.png",
+-- 	damage_groups = {fleshy = 5},
+-- })
+
 local KNIGHT_COOLDOWN_TIME = 26
 local KNIGHT_USAGE_TIME = 8
 
 ctf_settings.register("ctf_mode_classes:simple_knight_activate", {
 	type = "bool",
-	label = S("[Classes] Simple Knight sword activation"),
-	description = S("If enabled you don't need to hold Sneak/Run to activate the rage ability"),
+	label = "[Classes] Simple Knight sword activation",
+	description = "If enabled you don't need to hold Sneak/Run to activate the rage ability",
 	default = "false",
 })
 
 ctf_settings.register("ctf_mode_classes:simple_support_activate", {
 	type = "bool",
-	label = S("[Classes] Simple Support bandage immunity activation"),
-	description = S("If enabled you don't need to hold Sneak/Run to activate the immunity ability"),
+	label = "[Classes] Simple Support bandage immunity activation",
+	description = "If enabled you don't need to hold Sneak/Run to activate the immunity ability",
 	default = "false",
 })
 
 ctf_melee.simple_register_sword("ctf_mode_classes:knight_sword", {
-	description = S("Knight Sword") .. "\n" .. minetest.colorize("gold",
-		S("(Sneak/Run) + Rightclick to use Rage ability (Lasts @1s, @2s cooldown)",
-		KNIGHT_USAGE_TIME, KNIGHT_COOLDOWN_TIME)
-	),
-	inventory_image = "default_tool_mesesword.png",
+	description = "Knight Sword\n" .. minetest.colorize("gold",
+			"(Sneak/Run) + Rightclick to use Rage ability (Lasts "..
+			KNIGHT_USAGE_TIME.."s, "..KNIGHT_COOLDOWN_TIME.."s cooldown)"),
+	inventory_image = "default_tool_bronzesword.png",
 	inventory_overlay = "ctf_modebase_special_item.png",
-	wield_image = "default_tool_mesesword.png",
+	wield_image = "default_tool_bronzesword.png",
 	damage_groups = {fleshy = 7},
 	full_punch_interval = 0.7,
 	rightclick_func = function(itemstack, user, pointed)
@@ -158,7 +147,7 @@ ctf_melee.simple_register_sword("ctf_mode_classes:knight_sword", {
 			local uname = user:get_player_name()
 			hud_events.new(uname, {
 				quick = true,
-				text = S("You cannot activate special abilities during build time!"),
+				text = "You cannot activate special abilities during build time!",
 				color = "warning",
 			})
 			return
@@ -208,9 +197,8 @@ local RANGED_ZOOM_MULT = 3
 local scoped = ctf_ranged.scoped
 ctf_ranged.simple_register_gun("ctf_mode_classes:ranged_rifle", {
 	type = "classes_rifle",
-	description = S("Scout Rifle") .. "\n" .. minetest.colorize("gold",
-		S("(Sneak/Run) + Rightclick to launch grenade (@1s cooldown), otherwise will toggle scope", RANGED_COOLDOWN_TIME)
-	),
+	description = "Scout Rifle\n" .. minetest.colorize("gold",
+			"(Sneak/Run) + Rightclick to launch grenade ("..RANGED_COOLDOWN_TIME.."s cooldown), otherwise will toggle scope"),
 	texture = "ctf_mode_classes_ranged_rifle.png",
 	texture_overlay = "ctf_modebase_special_item.png^[transformFX",
 	wield_texture = "ctf_mode_classes_ranged_rifle.png",
@@ -240,13 +228,13 @@ ctf_ranged.simple_register_gun("ctf_mode_classes:ranged_rifle", {
 			local uname = user:get_player_name()
 			hud_events.new(uname, {
 				quick = true,
-				text = S("You cannot activate special abilities during build time!"),
+				text = "You cannot activate special abilities during build time!",
 				color = "warning",
 			})
 			return
 		end
 		if itemstack:get_wear() == 0 then
-			grenades.throw_grenade("ctf_grenades:frag", 24, user)
+			grenades.throw_grenade("grenades:frag", 24, user)
 
 			local step = math.floor(65534 / RANGED_COOLDOWN_TIME)
 			ctf_modebase.update_wear.start_update(user:get_player_name(), "ctf_mode_classes:ranged_rifle_loaded", step, true)
@@ -265,10 +253,8 @@ local SCALING_TIMEOUT = 4
 
 -- Code borrowed from minetest_game default/nodes.lua -> default:ladder_steel
 local scaling_def = {
-	description = S("Scaling Ladder") .. "\n" ..
-		minetest.colorize("gold", S("(Infinite usage, self-removes after @1s)",
-		SCALING_TIMEOUT)
-	),
+	description = "Scaling Ladder\n"..
+			minetest.colorize("gold", "(Infinite usage, self-removes after "..SCALING_TIMEOUT.."s)"),
 	tiles = {"default_ladder_steel.png"},
 	drawtype = "signlike",
 	inventory_image = "default_ladder_steel.png",
@@ -310,11 +296,12 @@ local IMMUNITY_COOLDOWN = 46
 local HEAL_PERCENT = 0.8
 
 ctf_healing.register_bandage("ctf_mode_classes:support_bandage", {
-	description = S("Bandage") .. "\n" ..
-		S("Heals teammates for 4-5 HP until target's HP is equal to @1% of their maximum HP", HEAL_PERCENT * 100) .. "\n" ..
-		minetest.colorize("gold",
-		S("(Sneak/Run) + Rightclick to become immune to damage for @1s (@2s cooldown)", IMMUNITY_TIME, IMMUNITY_COOLDOWN)
-    ),
+	description = string.format(
+		"Bandage\nHeals teammates for 4-5 HP until target's HP is equal to %d%% of their maximum HP\n" ..
+		minetest.colorize("gold", "(Sneak/Run) + Rightclick to become immune to damage for %ds (%ds cooldown)"),
+		HEAL_PERCENT * 100,
+		IMMUNITY_TIME, IMMUNITY_COOLDOWN
+	),
 	inventory_image = "ctf_healing_bandage.png",
 	inventory_overlay = "ctf_modebase_special_item.png",
 	wield_image = "ctf_healing_bandage.png",
@@ -330,7 +317,7 @@ ctf_healing.register_bandage("ctf_mode_classes:support_bandage", {
 			local uname = user:get_player_name()
 			hud_events.new(uname, {
 				quick = true,
-				text = S("You cannot activate special abilities during build time!"),
+				text = "You cannot activate special abilities during build time!",
 				color = "warning",
 			})
 			return
@@ -341,23 +328,23 @@ ctf_healing.register_bandage("ctf_mode_classes:support_bandage", {
 			if ctf_modebase.taken_flags[pname] then
 				hud_events.new(user, {
 					quick = true,
-					text = S("You can't become immune while holding the flag"),
+					text = "You can't become immune while holding the flag",
 					color = "warning",
 				})
 				return
 			end
 
-			ctf_modebase.give_immunity(user, false, IMMUNITY_TIME)
+			ctf_modebase.give_immunity(user)
 
 			local step = math.floor(65534 / IMMUNITY_TIME)
 			ctf_modebase.update_wear.start_update(pname, "ctf_mode_classes:support_bandage", step, false,
 			function()
-				ctf_modebase.remove_immunity(pname)
+				ctf_modebase.remove_immunity(user)
 				local dstep = math.floor(65534 / IMMUNITY_COOLDOWN)
 				ctf_modebase.update_wear.start_update(pname, "ctf_mode_classes:support_bandage", dstep, true)
 			end,
 			function()
-				ctf_modebase.remove_immunity(pname)
+				ctf_modebase.remove_immunity(user)
 			end)
 
 			itemstack:set_wear(1)
@@ -367,12 +354,12 @@ ctf_healing.register_bandage("ctf_mode_classes:support_bandage", {
 })
 
 function classes.get_name(player)
-	local pname = player:get_player_name()
+	local meta = player:get_meta()
 
-	local cname = ctf_core.meta_get_string(pname, "class")
+	local cname = meta:get_string("class")
 	if not cname or not class_props[cname] then
 		cname = "knight"
-		ctf_core.meta_set_string(pname, "class", cname)
+		meta:set_string("class", cname)
 	end
 
 	return cname
@@ -407,22 +394,12 @@ function classes.update(player)
 	end
 end
 
-classes.registered_on_class_change = {}
----@param func(player, class, oldclass)
-function classes.register_on_class_change(func)
-	table.insert(classes.registered_on_class_change, func)
-end
-
 function classes.set(player, classname)
-	local oldclass = classes.get_name(player)
-
-	if classname == oldclass then
+	if classname == classes.get_name(player) then
 		return
 	end
 
-	RunCallbacks(classes.registered_on_class_change, player, oldclass)
-
-	ctf_core.meta_set_string(player:get_player_name(), "class", classname)
+	player:get_meta():set_string("class", classname)
 
 	ctf_modebase.update_wear.cancel_player_updates(player)
 
@@ -469,7 +446,7 @@ function classes.show_class_formspec(player)
 	if dist_from_flag(player) > 5 then
 		hud_events.new(player, {
 			quick = true,
-			text = S("You can only change class at your flag!"),
+			text = "You can only change class at your flag!",
 			color = "warning",
 		})
 		return
@@ -478,7 +455,7 @@ function classes.show_class_formspec(player)
 	local pteam = ctf_teams.get(player)
 
 	ctf_gui.show_formspec(player, "ctf_mode_classes:class_form", function(context)
-		local form_x, form_y = 14, 10
+		local form_x, form_y = 12, 10
 		local pad = 0.3
 
 		local bw = 3
@@ -531,7 +508,7 @@ function classes.show_class_formspec(player)
 			if cooldowns:get(player) then
 				font_color = "#f23f42"
 				table.insert(out,
-					{"tooltip[select_%s;You can only change your class every "..CLASS_SWITCH_COOLDOWN.." seconds. ]", c}
+					{"tooltip[select_%s;You can only change your class every "..CLASS_SWITCH_COOLDOWN.." seconds, ]", c}
 				)
 			end
 			table.insert(out, {
@@ -625,7 +602,7 @@ function classes.is_restricted_item(player, name)
 		if name:match(disallowed) then
 			hud_events.new(player, {
 				quick = true,
-				text = S("Your class can't use that item!"),
+				text = "Your class can't use that item!",
 				color = "warning",
 			})
 			return true

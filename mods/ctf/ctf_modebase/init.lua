@@ -51,9 +51,7 @@ ctf_modebase = {
 	end
 }
 
-ctf_gui.init()
-
-local S = minetest.get_translator(minetest.get_current_modname())
+ctf_gui.old_init()
 
 -- Can be added to by other mods, like irc
 function ctf_modebase.announce(msg)
@@ -77,13 +75,13 @@ ctf_core.include_files(
 	"hpregen.lua",
 	"respawn_delay.lua",
 	"markers.lua",
-	--"bounties.lua",
+	"bounties.lua",
 	"build_timer.lua",
 	"update_wear.lua",
 	"mode_vote.lua",
 	"skip_vote.lua",
 	"recent_rankings.lua",
-	--"bounty_algo.lua",
+	"bounty_algo.lua",
 	"features.lua"
 )
 
@@ -115,14 +113,24 @@ minetest.register_on_mods_loaded(function()
 			player:set_nametag_attributes({color = {a = 0, r = 255, g = 255, b = 255}, text = ""})
 		end)
 	elseif ctf_core.settings.server_mode == "play" then
-		ctf_modebase.start_new_match(0)
+		minetest.chat_send_all("[CTF] Sorting rankings...")
+		local function check()
+			if not ctf_rankings:rankings_sorted() then
+				return minetest.after(1, check)
+			end
+
+			minetest.chat_send_all("[CTF] Rank sorting done. Starting new match...")
+			ctf_modebase.start_new_match()
+		end
+
+		check()
 	end
 
 	for _, name in pairs(ctf_modebase.modelist) do
 		if not ctf_modebase.modes[name].rounds then
 			ctf_settings.register("ctf_modebase:default_vote_"..name, {
 				type = "list",
-				description = S("Match count vote for the mode").." '"..HumanReadable(name).."'",
+				description = "Match count vote for the mode '"..HumanReadable(name).."'",
 				list = {HumanReadable(name).." - Ask", "0", "1", "2", "3", "4", "5"},
 				_list_map = {"ask", 0, 1, 2, 3, 4, 5},
 				default = "1", -- "Ask"
@@ -136,7 +144,7 @@ minetest.override_chatcommand("pulverize", {
 })
 
 minetest.register_chatcommand("mode", {
-	description = S("Prints the current mode and matches played"),
+	description = "Prints the current mode and matches played",
 	func = function()
 		local mode = ctf_modebase.current_mode
 
@@ -144,9 +152,9 @@ minetest.register_chatcommand("mode", {
 			return false, "The game isn't running"
 		end
 
-		return true, S("The current mode is @1. Match @2/@3.",
+		return true, string.format("The current mode is %s. Matches finished: %d/%d",
 			HumanReadable(ctf_modebase.current_mode),
-			ctf_modebase.current_mode_matches_played,
+			ctf_modebase.current_mode_matches_played-1,
 			ctf_modebase.current_mode_matches
 		)
 	end

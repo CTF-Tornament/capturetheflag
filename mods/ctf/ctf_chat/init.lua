@@ -1,15 +1,13 @@
 ctf_chat = {}
 
-local S = minetest.get_translator(minetest.get_current_modname())
-
 minetest.override_chatcommand("msg", {
 	func = function(name, param)
 		local sendto, message = param:match("^(%S+)%s(.+)$")
 		if not sendto then
-			return false, S("Invalid usage, see /help msg.")
+			return false, "Invalid usage, see /help msg."
 		end
 		if not minetest.get_player_by_name(sendto) then
-			return false, S("The player") .. " " .. sendto .. " " .. S("is not online.")
+			return false, "The player " .. sendto .. " is not online."
 		end
 
 		-- Run the message through filter if it exists
@@ -24,13 +22,13 @@ minetest.override_chatcommand("msg", {
 		local tcolor = pteam and ctf_teams.team[pteam].color or "#FFF"
 
 		-- Colorize the recepient-side message and send it to the recepient
-		local str =  minetest.colorize(color, S("PM from") .." ")
+		local str =  minetest.colorize(color, "PM from ")
 		str = str .. minetest.colorize(tcolor, name)
 		str = str .. minetest.colorize(color, ": " .. message)
 		minetest.chat_send_player(sendto, str)
 
 		-- Make the sender-side message
-		str = S("Message sent to") .. " " .. sendto .. ": " .. message
+		str = "Message sent to " .. sendto .. ": " .. message
 
 		minetest.log("action", string.format("[CHAT] PM from %s to %s: %s", name, sendto, message))
 
@@ -68,11 +66,11 @@ minetest.override_chatcommand("me", {
 
 minetest.register_chatcommand("t", {
 	params = "msg",
-	description = S("Send a message on the team channel"),
+	description = "Send a message on the team channel",
 	privs = { interact = true, shout = true },
 	func = function(name, param)
 		if param == "" then
-			return false, S( "-!- Empty team message, see /help t")
+			return false, "-!- Empty team message, see /help t"
 		end
 
 		local tname = ctf_teams.get(name)
@@ -82,11 +80,11 @@ minetest.register_chatcommand("t", {
 			local tcolor = ctf_teams.team[tname].color
 			for username in pairs(ctf_teams.online_players[tname].players) do
 				minetest.chat_send_player(username,
-						minetest.colorize(tcolor, S("[TEAM]") .. " <" .. name .. "> " .. param ))
+						minetest.colorize(tcolor, "[TEAM] <" .. name .. "> " .. param ))
 			end
 		else
 			minetest.chat_send_player(name,
-					S("You're not in a team, so you have no team to talk to."))
+					"You're not in a team, so you have no team to talk to.")
 		end
 	end
 })
@@ -98,7 +96,7 @@ minetest.register_on_mods_loaded(function()
 		local chat = message:sub(1,1) ~= "/"
 
 		if chat and not minetest.check_player_privs(name, {shout = true}) then
-			minetest.chat_send_player(name, S("-!- You don't have permission to speak."))
+			minetest.chat_send_player(name, "-!- You don't have permission to speak.")
 			return true
 		end
 
@@ -110,21 +108,10 @@ minetest.register_on_mods_loaded(function()
 
 		if chat then
 			local pteam = ctf_teams.get(name)
-
-			local od
-			if discord then
-				od = discord.send
-				discord.send = function() end
-			end
-
 			if pteam then
 				minetest.chat_send_all(minetest.colorize(ctf_teams.team[pteam].color, "<" .. name .. "> ") .. message)
 			else
-				minetest.chat_send_all(minetest.format_chat_message(name, message))
-			end
-
-			if discord then
-				discord.send = od
+				minetest.chat_send_all("<" .. name .. "> " .. message)
 			end
 		end
 

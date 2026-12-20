@@ -1,6 +1,7 @@
 local backend = minetest.settings:get("ctf_rankings_backend") or "default"
 
 local rankings
+local top = ctf_core.include_files("top.lua")
 
 if backend == "redis" then
 	local env = minetest.request_insecure_environment()
@@ -16,17 +17,34 @@ else
 end
 
 ctf_rankings = {
-	init = function(self, ranklist)
+	sorted = {},
+
+	rankings_sorted = function(self)
+		return false -- Returning false, since not all rankings are sorted yet. See below for full func
+	end,
+
+	init = function(self)
 		local modname = minetest.get_current_modname()
 
-		if not self then
+		if self then
+			self.sorted[modname] = false
+		else
 			minetest.log(
 				"error",
 				"[ctf_rankings] The mode "..modname.." is calling the init() function wrong. Use ':' instead of '.'"
 			)
 		end
 
-		return rankings(modname .. '|', ranklist)
+		return rankings(modname .. '|', top:new(), function()
+			if self then
+				self.sorted[modname] = true
+			else
+				minetest.log(
+					"error",
+					"[ctf_rankings] The mode "..modname.." is calling the init() function wrong. Use ':' instead of '.'"
+				)
+			end
+		end)
 	end,
 
 	registered_on_rank_reset = {},
@@ -77,10 +95,16 @@ function ctf_rankings.register_on_rank_reset(func)
 	table.insert(ctf_rankings.registered_on_rank_reset, func)
 end
 
-ctf_core.include_files("leagues.lua")
+minetest.register_on_mods_loaded(function()
+	ctf_rankings.rankings_sorted = function(self)
+		for _, sorted in pairs(self.sorted) do
+			if not sorted then
+				return false
+			end
+		end
 
-if backend == "redis" then
-	ctf_core.include_files("ranking_reset.lua")
-elseif backend == "default" then
-	ctf_core.include_files("ranking_reset_default.lua")
-end
+		return true
+	end
+end)
+
+ctf_core.include_files("leagues.lua", "ranking_reset.lua")

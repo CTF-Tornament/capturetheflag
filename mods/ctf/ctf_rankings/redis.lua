@@ -1,180 +1,120 @@
 local redis = require("redis")
-local client = redis.connect(
-	minetest.settings:get("ctf_rankings_redis_server_host") or "127.0.0.1",
-	tonumber(minetest.settings:get("ctf_rankings_redis_server_port")) or 6379
-)
+local client = redis.connect("127.0.0.1", tonumber(minetest.settings:get("ctf_rankings_redis_server_port")) or 6379)
 assert(client:ping(), "Redis server not found!")
 
-local CHUNKING_TIMER = 45
+return function(prefix, top, sorting_finished)
 
-return function(prefix, ranklist)
-	local DB_VERSION = client:get(prefix .. ":db_version") or 1
-
-	if DB_VERSION == 1 then
-		local tmp = {}
-		local keys = client:keys(prefix .. "*")
-		for _, key in pairs(keys) do
-			if not key:find(prefix..":") then
-				tmp[key] = client:get(key)
-				client:del(key)
-			end
-		end
-
-		for key, val in pairs(tmp) do
-			local pname = string.sub(key, #prefix + 1)
-			local rankings = minetest.parse_json(val)
-
-			if rankings then
-				for k, v in pairs(rankings) do
-					client:zadd(prefix..k, v, pname)
-				end
-			end
-		end
-
-		client:set(prefix .. ":db_version", DB_VERSION+1)
+-- If callback isn't passed then coroutine will never yield
+local function op_all(operation, callback)
+	if not callback then
+		minetest.log("warning", "op_all() called without callback, it will block the server step until it finishes")
 	end
 
-local function op_all(operation, callback)
-	assert(false, "op_all is not yet reworked")
+	local TARGET_INTERVAL = 0.1
+	local interval = 0.05
+	local time = minetest.get_us_time()
+	local times = 0
+	local keys = client:keys(prefix .. '*')
+	local c = coroutine.wrap(function()
+		for _, key in ipairs(keys) do
+			times = times + 1
+			operation(string.sub(key, #prefix + 1), client:get(key))
+
+			if callback and ((minetest.get_us_time()-time) / 1e6) >= interval then
+				coroutine.yield()
+			end
+		end
+
+		return "done"
+	end)
+
+	local function rep()
+		if ((minetest.get_us_time()-time) / 1e6) > TARGET_INTERVAL then
+			interval = interval - 0.01
+		else
+			interval = interval + 0.01
+		end
+		time = minetest.get_us_time()
+
+		if c() ~= "done" then
+			minetest.after(0, rep)
+		elseif callback then
+			assert(times == #keys, dump(#keys - times).." | "..dump(times).." | "..dump(#keys))
+			callback()
+		end
+	end
+
+	rep()
 end
+
+local timer = minetest.get_us_time()
+op_all(function(noprefix_key, value)
+	local rank = minetest.parse_json(value)
+
+	if rank ~= nil and rank.score then
+		top:set(noprefix_key, rank.score)
+	end
+end,
+function()
+	minetest.log(
+		"action",
+		"Sorted rankings by score '"..prefix:sub(1, -2).."'. Took "..((minetest.get_us_time()-timer) / 1e6)
+	)
+	sorting_finished()
+end)
 
 return {
 	backend = "redis",
+	top = top,
 	prefix = prefix,
 
 	op_all = op_all,
 
-	gtcache = {},
-	get_top = function(self, rend, sortby, rstart, bypass_cache)
-		assert(not bypass_cache, "bypass_cache does not account for the :add() cache, please ask for this to be implemented")
-
-		local astart = type(rstart) == "number" and (rstart - 1) or 0
-		local aend = rend - 1
-		local key = (sortby or "") .. ":" .. astart .. ":" .. aend
-
-		if not self.gtcache[key] or bypass_cache then
-			self.gtcache[key] = client:zrevrange(self.prefix..sortby, astart, aend, {withscores = true})
-
-			if self.gtcache[key] then
-				core.after(CHUNKING_TIMER, function()
-					self.gtcache[key] = nil
-				end)
-			end
-		end
-
-		return table.copy(self.gtcache[key])
-	end,
-
-	gpcache = {},
-	get_place = function(self, pname, sortby, bypass_cache)
+	get = function(self, pname)
 		pname = PlayerName(pname)
 
-		assert(not bypass_cache, "bypass_cache does not account for the :add() cache, please ask for this to be implemented")
+		local rank_str = client:get(self.prefix .. pname)
 
-		local out
-		if not self.gpcache[pname] or bypass_cache then
-			out = client:zrevrank(self.prefix..sortby, pname)
-
-			if out then
-				out = out + 1 -- first place is index 0, correct that
-				self.gpcache[pname] = out
-
-				minetest.after(CHUNKING_TIMER, function()
-					self.gpcache[pname] = nil
-				end)
-			end
-		else
-			out = self.gpcache[pname]
+		if not rank_str or rank_str == "" then
+			return false
 		end
 
-		return out
-	end,
-
-	gcache = {},
-	get = function(self, pname, bypass_cache)
-		pname = PlayerName(pname)
-
-		assert(not bypass_cache, "bypass_cache does not account for the :add() cache, please ask for this to be implemented")
-
-		local rank = {}
-		local has_nonzero = false
-
-		if self.gcache[pname] == nil or bypass_cache then
-			for _, rankkey in ipairs(ranklist) do
-				local val = client:zscore(self.prefix..rankkey, pname)
-
-				if val ~= nil then
-					has_nonzero = true
-				end
-
-				rank[rankkey] = tonumber(val or 0)
-			end
-
-			if has_nonzero then
-				self.gcache[pname] = rank
-			else
-				self.gcache[pname] = false
-				rank = false
-			end
-
-			minetest.after(CHUNKING_TIMER, function()
-				self.gcache[pname] = nil
-			end)
-		else
-			rank = (type(self.gcache[pname]) == "table") and table.copy(self.gcache[pname]) or self.gcache[pname]
-		end
-
-		return rank
+		return minetest.parse_json(rank_str)
 	end,
 	set = function(self, pname, newrankings, erase_unset)
 		pname = PlayerName(pname)
 
-		if erase_unset then
-			for _, rankkey in ipairs(ranklist) do
-				client:zrem(self.prefix..rankkey, pname)
+		if not erase_unset then
+			local rank = self:get(pname)
+			if rank then
+				for k, v in pairs(newrankings) do
+					rank[k] = v
+				end
+
+				newrankings = rank
 			end
 		end
 
-		for rank, val in pairs(newrankings) do
-			val = tonumber(val)
-
-			if type(val) == "number" and val == val then
-				client:zadd(self.prefix..rank, val, pname)
-			end
-		end
+		self.top:set(pname, newrankings.score or 0)
+		client:set(self.prefix .. pname, minetest.write_json(newrankings))
 	end,
-
-	acache = {},
 	add = function(self, pname, amounts)
 		pname = PlayerName(pname)
 
-		if not self.acache[pname] then
-			self.acache[pname] = {}
+		local newrankings = self:get(pname) or {}
 
-			minetest.after(CHUNKING_TIMER, function()
-				for rank, val in pairs(self.acache[pname]) do
-					if type(val) == "number" and val == val then
-						client:zincrby(self.prefix..rank, val, pname)
-					end
-				end
-
-				self.acache[pname] = nil
-			end)
+		for k, v in pairs(amounts) do
+			newrankings[k] = (newrankings[k] or 0) + v
 		end
 
-		for r, v in pairs(amounts) do
-			self.acache[pname][r] = (self.acache[pname][r] or 0) + tonumber(v)
-		end
+		self.top:set(pname, newrankings.score or 0)
+		client:set(self.prefix .. pname, minetest.write_json(newrankings))
 	end,
 	del = function(self, pname)
 		pname = PlayerName(pname)
 
-		for _, rankkey in ipairs(ranklist) do
-			client:zrem(self.prefix..rankkey, pname)
-		end
-	end,
-	__flushdb = function()
-		client:flushdb()
+		self.top:set(pname, 0)
+		client:del(self.prefix..pname)
 	end
 }
 

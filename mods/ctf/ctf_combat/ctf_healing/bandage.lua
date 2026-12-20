@@ -2,8 +2,6 @@
 
 ctf_healing = {}
 
-local S = minetest.get_translator(minetest.get_current_modname())
-
 function ctf_healing.register_bandage(name, def)
 	local tooldef = {
 		description = def.description,
@@ -17,14 +15,13 @@ function ctf_healing.register_bandage(name, def)
 
 				local pname = object:get_player_name()
 				local uname = player:get_player_name()
-				local pos = object:get_pos()
 
 				if pname == uname then return end
 
 				if ctf_teams.get(pname) ~= ctf_teams.get(uname) then
 					hud_events.new(uname, {
 						quick = true,
-						text = pname .. " " .. S("isn't in your team!"),
+						text = pname .. " isn't in your team!",
 						color = "warning",
 					})
 					return
@@ -36,7 +33,7 @@ function ctf_healing.register_bandage(name, def)
 				if hp <= 0 then
 					hud_events.new(uname, {
 						quick = true,
-						text = pname .. " " .. S("is dead!"),
+						text = pname .. " is dead!",
 						color = "warning",
 					})
 					return
@@ -45,7 +42,7 @@ function ctf_healing.register_bandage(name, def)
 				if hp >= limit then
 					hud_events.new(uname, {
 						quick = true,
-						text = pname .. " " .. S("already has") .. " " .. limit .. " " .. S("HP!"),
+						text = pname .. " already has " .. limit .. " HP!",
 						color = "warning",
 					})
 					return
@@ -61,31 +58,18 @@ function ctf_healing.register_bandage(name, def)
 				end
 
 				local result = RunCallbacks(ctf_healing.registered_on_heal, player, object, hp_add)
-				
+
 				if not result then
 					object:set_hp(hp)
 					hud_events.new(pname, {
 						quick = true,
-						text = uname .. " " .. S("healed you!"),
+						text = uname .. " healed you!",
 						color = 0xC1FF44,
 					})
 					hud_events.new(uname, {
 						quick = true,
-						text = S("You healed") .. " " .. pname .. "!",
+						text = "You healed "..pname.."!",
 						color = 0xC1FF44,
-					})
-					minetest.add_particlespawner({
-						amount = 6,
-						time = 0.1,
-						minpos = {x = pos.x - 1.3, y = pos.y, z = pos.z - 1.3},
-						maxpos = {x = pos.x + 1.3, y = pos.y + 2.2, z = pos.z + 1.3},
-						minvel = {x = -1.2, y = 0, z = -1.3},
-						maxvel = {x = 1.2, y = 1.2, z = 1.2},
-						minexptime = 0.5,
-						maxexptime = 1,
-						size = 1,
-						texture = "ctf_healing_particle.png",
-						glow = 10
 					})
 				elseif type(result) == "string" then
 					hud_events.new(uname, {
@@ -134,8 +118,8 @@ end
 
 local HEAL_PERCENT = 0.75
 ctf_healing.register_bandage("ctf_healing:bandage", {
-	description = S("Bandage").."\n"..S("Heals teammates for 3-4 HP until target's HP is equal to") .. " " ..
-			HEAL_PERCENT * 100 .. S("% of their maximum HP"),
+	description = "Bandage\nHeals teammates for 3-4 HP until target's HP is equal to " ..
+			HEAL_PERCENT * 100 .. "% of their maximum HP",
 	inventory_image = "ctf_healing_bandage.png",
 	heal_percent = HEAL_PERCENT,
 })

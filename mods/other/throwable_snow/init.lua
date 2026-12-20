@@ -2,13 +2,6 @@ throwable_snow = {}
 local S = minetest.get_translator(minetest.get_current_modname())
 
 function throwable_snow.on_hit_player(thrower, player)
-	minetest.get_player_by_name(player):punch(
-		minetest.get_player_by_name(thrower),
-		2,
-		{ damage_groups = {snowball = 1, fleshy = 10} },
-		vector.new()
-	)
-
 	hud_events.new(player, {
 		text = S("@1 hit you with a snowball!", thrower),
 		quick = true,
@@ -51,7 +44,7 @@ local snowball_def = {
 	end,
 	on_collide = function(def, obj, name, moveresult)
 		for _, collision in ipairs(moveresult.collisions) do
-			if collision.type == "object" and collision.object:is_player() and minetest.get_player_by_name(name) then
+			if collision.type == "object" and collision.object:is_player() then
 				throwable_snow.on_hit_player(name, collision.object:get_player_name())
 			end
 		end

@@ -9,13 +9,10 @@ local blacklist = {
 	"ctf_mode_classes:ranged_rifle_loaded"
 }
 
-local S = minetest.get_translator(minetest.get_current_modname())
-
 ctf_settings.register("prevent_marker_placement", {
 	type = "bool",
-	label = S("Prevent automatic marker placement while sniping"),
-	description = S("Prevent placement of markers while holding ranged weapons")..
-		",\n".. S("this exludes the shotgun and pistol."),
+	label = "Prevent automatic marker placement while sniping",
+	description = "Prevent placement of markers while holding ranged weapons,\nthis exludes the shotgun and pistol.",
 	default = "true"
 })
 
@@ -94,7 +91,7 @@ function ctf_modebase.markers.remove(pname, no_notify)
 
 		for teammate in pairs(ctf_teams.online_players[markers[pname].team].players) do
 			if not no_notify and teammate ~= pname then
-				minetest.chat_send_player(teammate, minetest.colorize("#ABCDEF", "* " .. pname .. " " .. S("removed a marker!")))
+				minetest.chat_send_player(teammate, minetest.colorize("#ABCDEF", "* " .. pname .. " removed a marker!"))
 			end
 
 			if hud:exists(teammate, "marker_" .. pname) then
@@ -124,15 +121,14 @@ function ctf_modebase.markers.add(pname, msg, pos, no_notify, specific_player)
 	}
 
 	if specific_player then
-		minetest.chat_send_player(specific_player, minetest.colorize("#ABCDEF",
-			"* " .. pname .. " " .. S("placed a marker for you!")))
+		minetest.chat_send_player(specific_player, minetest.colorize("#ABCDEF", "* " .. pname .. " placed a marker for you!"))
 
 		add_marker(pname          , pteam, msg, pos, pname)
 		add_marker(specific_player, pteam, msg, pos, pname)
 	else
 		for teammate in pairs(ctf_teams.online_players[pteam].players) do
 			if not no_notify and teammate ~= pname then
-				minetest.chat_send_player(teammate, minetest.colorize("#ABCDEF", "* " .. pname .. " " .. S("placed a marker!")))
+				minetest.chat_send_player(teammate, minetest.colorize("#ABCDEF", "* " .. pname .. " placed a marker!"))
 			end
 
 			add_marker(teammate, pteam, msg, pos, pname)
@@ -167,11 +163,11 @@ local function marker_func(name, param, specific_player, hpmarker)
 	local pteam = ctf_teams.get(name)
 
 	if marker_cooldown:get(name) then
-		return false, S("You can only place a marker every").. " " ..MARKER_PLACE_INTERVAL.. " " ..S("seconds")
+		return false, "You can only place a marker every "..MARKER_PLACE_INTERVAL.." seconds"
 	end
 
 	if not pteam then
-		return false, S("You need to be in a team to use markers!")
+		return false, "You need to be in a team to use markers!"
 	end
 
 	local player = minetest.get_player_by_name(name)
@@ -233,7 +229,7 @@ local function marker_func(name, param, specific_player, hpmarker)
 		end
 	else
 		if not pointed then
-			return false, S("Can't find anything to mark, too far away!")
+			return false, "Can't find anything to mark, too far away!"
 		end
 		message = string.format("m [%s]: %s", name, param)
 		if pointed.type == "object" then
@@ -246,15 +242,15 @@ local function marker_func(name, param, specific_player, hpmarker)
 	ctf_modebase.markers.add(name, message, pos, nil, specific_player)
 	marker_cooldown:set(name, MARKER_PLACE_INTERVAL)
 	if hpmarker then
-		return true, S("HP marker is placed!")
+		return true, "HP marker is placed!"
 	else
-		return true, S("Marker is placed!")
+		return true, "Marker is placed!"
 	end
 end
 
 
 minetest.register_chatcommand("mhp", {
-	description = S("Place a HP marker in your look direction"),
+	description = "Place a HP marker in your look direction",
 	params = "",
 	privs = {interact = true, shout = true},
 	func = function(name, param)
@@ -263,21 +259,21 @@ minetest.register_chatcommand("mhp", {
 })
 
 minetest.register_chatcommand("m", {
-	description = S("Place a marker in your look direction"),
-	params = S("[message]"),
+	description = "Place a marker in your look direction",
+	params = "[message]",
 	privs = {interact = true, shout = true},
 	func = marker_func
 })
 
 minetest.register_chatcommand("mp", {
-	description = S("Place a marker in your look direction, for a specific player"),
-	params = S("<player> [message]"),
+	description = "Place a marker in your look direction, for a specific player",
+	params = "<player> [message]",
 	privs = {interact = true, shout = true},
 	func = function(name, params)
 		local pteam = ctf_teams.get(name)
 
 		if not pteam then
-			return false, S("You aren't in a team!")
+			return false, "You aren't in a team!"
 		end
 
 		params = string.split(params, " ", false, 1)
@@ -287,23 +283,23 @@ minetest.register_chatcommand("mp", {
 				if name ~= params[1] then
 					return marker_func(name, params[2] or "", params[1])
 				else
-					return false, S("You can't place a marker for yourself.")
+					return false, "You can't place a marker for yourself."
 				end
 			else
-				return false, S("The given player isn't on your team!")
+				return false, "The given player isn't on your team!"
 			end
 		else
-			return false, S("The given player isn't online!")
+			return false, "The given player isn't online!"
 		end
 	end
 })
 
 minetest.register_chatcommand("mr", {
-	description = S("Remove your own marker"),
+	description = "Remove your own marker",
 	func = function(name, param)
 		ctf_modebase.markers.remove(name)
 
-		return true, S("Marker is removed!")
+		return true, "Marker is removed!"
 	end
 })
 
@@ -318,7 +314,7 @@ minetest.register_globalstep(function(dtime)
 	for _, player in pairs(minetest.get_connected_players()) do
 		local controls = player:get_player_control()
 
-		if controls.zoom and (controls.LMB or controls.RMB) then
+		if controls.zoom then
 			local marker_text = false
 			local stackname = player:get_wielded_item():get_name()
 
@@ -338,7 +334,7 @@ minetest.register_globalstep(function(dtime)
 				marker_text = "Defend!"
 			end
 
-			if marker_text and not holding_blacklisted_item then
+			if marker_text  and not holding_blacklisted_item then
 				local success, msg = marker_func(player:get_player_name(), marker_text)
 
 				if not success and msg then

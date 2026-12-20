@@ -9,23 +9,6 @@ playertag = {
 	TYPE_ENTITY  = TYPE_ENTITY,
 }
 
-local function get_tag_mod(player)
-	local pteam = ctf_teams.get(player)
-
-	if not pteam or not ctf_teams.team[pteam] then
-		return ""
-	end
-	return "^[multiply:" .. ctf_teams.team[pteam].color
-end
-
-local function apply_tag_mod(player)
-	local tag = players[player:get_player_name()]
-
-	if tag and tag.entity and tag.entity.object and tag.entity.object:get_pos() then
-		tag.entity.object:set_texture_mod(get_tag_mod(player))
-	end
-end
-
 local function remove_entity_tag(player)
 	local tag = players[player:get_player_name()]
 	if tag then
@@ -46,7 +29,7 @@ local function remove_entity_tag(player)
 	end
 end
 
-local function add_entity_tag(player, old_observers, settings)
+local function add_entity_tag(player, old_observers)
 	local pname = player:get_player_name()
 	local ppos = player:get_pos()
 
@@ -64,7 +47,7 @@ local function add_entity_tag(player, old_observers, settings)
 	local ent3 = false
 
 	if not ent then
-		minetest.after(1, add_entity_tag, player, old_observers, settings)
+		minetest.after(1, add_entity_tag, player, old_observers)
 		return
 	end
 
@@ -73,7 +56,7 @@ local function add_entity_tag(player, old_observers, settings)
 		ent2:set_observers(old_observers.nametag_entity or {})
 		ent2:set_properties({
 			nametag = pname,
-			nametag_color = (settings and settings.color) or "#EEFFFFDD",
+			nametag_color = "#EEFFFFDD",
 			nametag_bgcolor = "#0000002D"
 		})
 
@@ -82,7 +65,7 @@ local function add_entity_tag(player, old_observers, settings)
 		ent3:set_properties({
 			collisionbox = { 0, 0, 0, 0, 0, 0 },
 			nametag = "V",
-			nametag_color = (settings and settings.color) or "#EEFFFFDD",
+			nametag_color = "#EEFFFFDD",
 			nametag_bgcolor = "#0000002D"
 		})
 	end
@@ -103,7 +86,6 @@ local function add_entity_tag(player, old_observers, settings)
 		i = i + 11
 	end)
 	ent:set_properties({ textures={texture} })
-	ent:set_texture_mod(get_tag_mod(player))
 
 	-- Attach to player
 	ent:set_attach(player, "", ATTACH_POSITION, {x=0, y=0, z=0})
@@ -152,7 +134,7 @@ local function update(player, settings)
 			bgcolor = {a=0, r=0, g=0, b=0},
 		})
 	elseif settings.type == TYPE_ENTITY then
-		add_entity_tag(player, old_observers, settings)
+		add_entity_tag(player, old_observers)
 	end
 end
 
@@ -180,18 +162,15 @@ function playertag.get_all()
 end
 
 minetest.register_entity("playertag:tag", {
-	initial_properties = {
-		visual = "sprite",
-		visual_size = {x=2.16, y=0.18, z=2.16}, --{x=1.44, y=0.12, z=1.44},
-		textures = {"blank.png"},
-		collisionbox = { 0, -0.2, 0, 0, -0.2, 0 },
-		glow = 4,
-		physical = false,
-		makes_footstep_sound = false,
-		backface_culling = false,
-		static_save = false,
-		pointable = false,
-	},
+	visual = "sprite",
+	visual_size = {x=2.16, y=0.18, z=2.16}, --{x=1.44, y=0.12, z=1.44},
+	textures = {"blank.png"},
+	collisionbox = { 0, -0.2, 0, 0, -0.2, 0 },
+	physical = false,
+	makes_footstep_sound = false,
+	backface_culling = false,
+	static_save = false,
+	pointable = false,
 	on_punch = function() return true end,
 	on_deactivate = function(self, removal)
 		if not removal then
@@ -208,52 +187,6 @@ minetest.register_entity("playertag:tag", {
 		end
 	end
 })
-
-core.register_on_dieplayer(function(player)
-	local name = player:get_player_name()
-
-	if players[name] and players[name].entity and players[name].entity.object then
-		players[name].entity.object:set_texture_mod("^[multiply:#616161")
-	end
-
-	if players[name] and players[name].nametag_entity and players[name].symbol_entity and
-	players[name].nametag_entity.object and players[name].symbol_entity.object then
-		players[name].nametag_entity.object:set_properties({
-			nametag_color = "#616161dd",
-			nametag_bgcolor = "#00000000"
-		})
-		players[name].symbol_entity.object:set_properties({
-			nametag_color = "#616161dd",
-			nametag_bgcolor = "#00000000"
-		})
-	end
-end)
-
-local function restore_nametags(player)
-	local name = player:get_player_name()
-
-	apply_tag_mod(player)
-
-	if players[name] and players[name].nametag_entity and players[name].symbol_entity and
-	players[name].nametag_entity.object and players[name].symbol_entity.object then
-		players[name].nametag_entity.object:set_properties({
-			nametag_color = "#EEFFFFDD",
-			nametag_bgcolor = "#0000002D"
-		})
-		players[name].symbol_entity.object:set_properties({
-			nametag_color = "#EEFFFFDD",
-			nametag_bgcolor = "#0000002D"
-		})
-	end
-end
-
-ctf_api.register_on_respawnplayer(function(player)
-	restore_nametags(player)
-end)
-
-ctf_teams.register_on_allocplayer(function(player)
-	restore_nametags(player)
-end)
 
 minetest.register_on_joinplayer(function(player)
 	players[player:get_player_name()] = {type = TYPE_BUILTIN, color = {a=255, r=255, g=255, b=255}}

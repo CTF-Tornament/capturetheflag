@@ -1,5 +1,5 @@
 minetest.register_on_joinplayer(function(player)
-	player:set_properties({glow = 4})
+	player:set_properties({glow = 3})
 end)
 
 local MIN_GLOW = 8

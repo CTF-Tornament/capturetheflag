@@ -1,19 +1,9 @@
-local RANKLIST = {
-	_sort = "score",
-	"score",
-	"flag_captures", "flag_attempts",
-	"kills", "kill_assists", --"bounty_kills",
-	"deaths",
-	"hp_healed",
-	"reward_given_to_enemy"
-}
-
-local rankings = ctf_rankings:init(RANKLIST)
+local rankings = ctf_rankings:init()
 local recent_rankings = ctf_modebase.recent_rankings(rankings)
 local features = ctf_modebase.features(rankings, recent_rankings)
 
---local old_bounty_reward_func = ctf_modebase.bounties.bounty_reward_func
---local old_get_next_bounty = ctf_modebase.bounties.get_next_bounty
+local old_bounty_reward_func = ctf_modebase.bounties.bounty_reward_func
+local old_get_next_bounty = ctf_modebase.bounties.get_next_bounty
 ctf_modebase.register_mode("classic", {
 	treasures = {
 		["default:ladder_wood" ] = {                max_count = 20, rarity = 0.3, max_stacks = 5},
@@ -37,29 +27,36 @@ ctf_modebase.register_mode("classic", {
 
 		["ctf_ranged:ammo" ] = {min_count = 3, max_count = 10, rarity = 0.3 , max_stacks = 2},
 		["default:apple"   ] = {min_count = 6, max_count = 16, rarity = 0.2 , max_stacks = 2},
-		["wind_charges:wind_charge" ] = {min_count = 3, max_count = 18, rarity = 0.3  , max_stacks = 1},
 
-		["ctf_grenades:frag" ] = {rarity = 0.1, max_stacks = 1},
-		["ctf_grenades:smoke"] = {rarity = 0.2, max_stacks = 2},
+		["grenades:frag" ] = {rarity = 0.1, max_stacks = 1},
+		["grenades:smoke"] = {rarity = 0.2, max_stacks = 2},
 	},
 	crafts = {"ctf_ranged:ammo", "ctf_melee:sword_steel", "ctf_melee:sword_mese", "ctf_melee:sword_diamond"},
 	physics = {sneak_glitch = true, new_move = true},
 	team_chest_items = {"default:cobble 99", "default:wood 99", "default:torch 30", "ctf_teams:door_steel 2"},
 	rankings = rankings,
 	recent_rankings = recent_rankings,
-	summary_ranks = RANKLIST,
+	summary_ranks = {
+		_sort = "score",
+		"score",
+		"flag_captures", "flag_attempts",
+		"kills", "kill_assists", "bounty_kills",
+		"deaths",
+		"hp_healed",
+		"reward_given_to_enemy"
+	},
 
 	stuff_provider = function()
 		return {"default:sword_stone", "default:pick_stone", "default:torch 15", "default:stick 5"}
 	end,
 	initial_stuff_item_levels = features.initial_stuff_item_levels,
 	on_mode_start = function()
-		--ctf_modebase.bounties.bounty_reward_func = ctf_modebase.bounty_algo.kd.bounty_reward_func
-		--ctf_modebase.bounties.get_next_bounty = ctf_modebase.bounty_algo.kd.get_next_bounty
+		ctf_modebase.bounties.bounty_reward_func = ctf_modebase.bounty_algo.kd.bounty_reward_func
+		ctf_modebase.bounties.get_next_bounty = ctf_modebase.bounty_algo.kd.get_next_bounty
 	end,
 	on_mode_end = function()
-		--ctf_modebase.bounties.bounty_reward_func = old_bounty_reward_func
-		--ctf_modebase.bounties.get_next_bounty = old_get_next_bounty
+		ctf_modebase.bounties.bounty_reward_func = old_bounty_reward_func
+		ctf_modebase.bounties.get_next_bounty = old_get_next_bounty
 	end,
 	on_new_match = features.on_new_match,
 	on_match_end = features.on_match_end,

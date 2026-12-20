@@ -42,7 +42,7 @@ minetest.register_on_mods_loaded(function()
 		removed = removed + 1
 	end
 
-	-- Unset falling group for all nodes, fix damage_per_second
+	-- Unset falling group for all nodes
 
 	for name, def in pairs(minetest.registered_nodes) do
 		if def.groups then
@@ -51,23 +51,9 @@ minetest.register_on_mods_loaded(function()
 		end
 
 		if name:find("fire:") and def.on_timer then
-			minetest.override_item(name, {on_timer = function() end})
-		end
-
-		if name:find("fire:") or name:find("default:lava") then
-			minetest.override_item(name, {damage_per_second = def.damage_per_second})
-		end
-
-		if name:find("default:") and def.drowning and def.drowning <= 10 then
-			minetest.override_item(name, {drowning = def.drowning})
+			def.on_timer = nil
 		end
 	end
-
-	local toolcaps = core.registered_items[""].tool_capabilities
-	-- Use normal Luanti HP values.
-	core.override_item("", {
-		tool_capabilities = toolcaps
-	})
 
 	-- Set item type and tiers for give_initial_stuff
 	local tiers = {"wood", "stone", "steel", "mese", "diamond"}
@@ -92,10 +78,6 @@ minetest.register_on_mods_loaded(function()
 		end
 
 		if def.groups.tool or def.groups.sword then
-			if name:find("default:") then
-
-			end
-
 			for tier, needle in pairs(tiers) do
 				if name:match(needle) then
 					def.groups.tier = tier
@@ -133,7 +115,7 @@ minetest.override_item("default:apple", {
 		if not COOLDOWN:get(user) then
 			COOLDOWN:set(user, 0.3)
 
-			return minetest.item_eat(30)(itemstack, user, ...)
+			return minetest.item_eat(3)(itemstack, user, ...)
 		end
 	end,
 	after_place_node = nil,
@@ -148,18 +130,10 @@ minetest.override_item("default:blueberries", {
 		if not COOLDOWN:get(user) then
 			COOLDOWN:set(user, 0.3)
 
-			return minetest.item_eat(30)(itemstack, user, ...)
+			return minetest.item_eat(3)(itemstack, user, ...)
 		end
 	end,
 	stack_max = 60,
-})
-
-core.override_item("flowers:mushroom_red", {
-	on_use = minetest.item_eat(-50),
-})
-
-core.override_item("flowers:mushroom_brown", {
-	on_use = minetest.item_eat(10),
 })
 
 local function furnace_on_destruct(pos)
@@ -222,25 +196,6 @@ minetest.override_item("default:furnace", {
 minetest.override_item("default:furnace_active", {
 	can_dig = function() return true end,
 	on_destruct = furnace_on_destruct,
-})
-
-minetest.override_item("default:clay", {
-	drop = "default:clay",
-})
-
-minetest.register_craft({
-	type = "cooking",
-	output = "default:brick",
-	recipe = "default:clay",
-})
-
-minetest.override_item("default:chest", {
-	on_rightclick = function() return end,
-})
-
-minetest.override_item("default:chest_locked", {
-	on_rightclick = function() return end,
-	protected = false,
 })
 
 minetest.register_on_mods_loaded(function()

@@ -1,10 +1,6 @@
-local S = minetest.get_translator(minetest.get_current_modname())
-
-local readonly_map = core.path_exists(core.get_worldpath().."/readonly/map.sqlite")
-
 function ctf_map.announce_map(map)
-	local msg = (minetest.colorize("#fcdb05", S("Map")) .. ": " .. minetest.colorize("#f49200", map.name) ..
-	minetest.colorize("#fcdb05", " " .. S("by")) .. " " .. minetest.colorize("#f49200", map.author))
+	local msg = (minetest.colorize("#fcdb05", "Map: ") .. minetest.colorize("#f49200", map.name) ..
+	minetest.colorize("#fcdb05", " by ") .. minetest.colorize("#f49200", map.author))
 	if map.hint and map.hint ~= "" then
 		msg = msg .. "\n" .. minetest.colorize("#f49200", map.hint)
 	end
@@ -14,61 +10,51 @@ end
 function ctf_map.place_map(mapmeta, callback)
 	local dirname = mapmeta.dirname
 	local schempath = ctf_map.map_path[dirname] .. "/map.mts"
-	local start_time = core.get_us_time()
 
-	if readonly_map and ctf_core.settings.server_mode == "play" then
-		core.log("action", "Using readonly map file, deleting changes to map...")
-		core.delete_area(mapmeta.pos1, mapmeta.pos2)
+	local barrier_data = mapmeta.barriers and mapmeta.barriers()
 
-		minetest.log("action", string.format(
-			"Reset map %s in %.2fs", dirname, (minetest.get_us_time() - start_time) / 1e6
-		))
-	else
+	ctf_map.emerge_with_callbacks(nil, mapmeta.pos1, mapmeta.pos2, function(ctx)
 		local rotation = (mapmeta.rotation and mapmeta.rotation ~= "z") and "90" or "0"
 		local res = minetest.place_schematic(mapmeta.pos1, schempath, rotation, {["ctf_map:chest"] = "air"})
 
 		minetest.log("action", string.format(
-			"Placed map %s in %.2fs", dirname, (minetest.get_us_time() - start_time) / 1e6
+			"Placed map %s in %.2fs", dirname, (minetest.get_us_time() - ctx.start_time) / 1e6
 		))
 
-		assert(res, "Unable to place schematic, does the MTS file exist? Path: " .. schempath)
-	end
+		for name, def in pairs(mapmeta.teams) do
+			local p = def.flag_pos
 
-	for name, def in pairs(mapmeta.teams) do
-		local p = def.flag_pos
+			minetest.load_area(p)
+			local node = minetest.get_node(p)
 
-		minetest.load_area(p)
-		local node = minetest.get_node(p)
+			if node.name ~= "ignore" and node.name ~= "ctf_modebase:flag" then
+				minetest.log("error", name.."'s flag was set incorrectly, or there is no flag node placed")
+			else
+				minetest.set_node(vector.offset(p, 0, 1, 0), {name="ctf_modebase:flag_top_"..name, param2 = node.param2})
 
-		if node.name ~= "ignore" and node.name ~= "ctf_modebase:flag" then
-			minetest.log("error", name.."'s flag was set incorrectly, or there is no flag node placed")
-		else
-			minetest.set_node(vector.offset(p, 0, 1, 0), {name="ctf_modebase:flag_top_"..name, param2 = node.param2})
-
-			-- Place flag base if needed
-			if tonumber(mapmeta.map_version or "0") < 2 then
-				for x = -2, 2 do
-					for z = -2, 2 do
-						minetest.set_node(vector.offset(p, x, -1, z), {name = def.base_node or "ctf_map:cobble"})
+				-- Place flag base if needed
+				if tonumber(mapmeta.map_version or "0") < 2 then
+					for x = -2, 2 do
+						for z = -2, 2 do
+							minetest.set_node(vector.offset(p, x, -1, z), {name = def.base_node or "ctf_map:cobble"})
+						end
 					end
 				end
 			end
 		end
-	end
 
-	core.emerge_area(mapmeta.pos1, mapmeta.pos2, function(blockpos, action, calls_remaining)
-		if calls_remaining <= 0 then
-			if not core.fix_light(mapmeta.pos1, mapmeta.pos2) then
-				core.log("action", "[CTF Map] Failed to fix lighting")
-			else
-				core.log("action", "[CTF Map] Fixed lighting")
-			end
+		minetest.fix_light(mapmeta.pos1, mapmeta.pos2)
+
+		assert(res, "Unable to place schematic, does the MTS file exist? Path: " .. schempath)
+
+		ctf_map.current_map = mapmeta
+
+		if barrier_data then
+			ctf_map.current_map.barrier_data = barrier_data
 		end
+
+		callback()
 	end)
-
-	ctf_map.current_map = mapmeta
-
-	callback()
 end
 
 --
@@ -81,73 +67,84 @@ local ID_WATER = minetest.get_content_id("default:water_source")
 
 ---@param mapmeta table Map meta table
 ---@param callback function
-local BARRIER_DATA = {}
 function ctf_map.remove_barrier(mapmeta, callback)
-	local pos1, pos2 = vector.sort(mapmeta.barrier_area.pos1, mapmeta.barrier_area.pos2)
+	if not mapmeta.barrier_data then
+		minetest.log("action", "Clearing barriers using mapmeta.barrier_area")
 
-	if not next(BARRIER_DATA) then
-		if not ctf_core.settings.low_ram_mode then
-			minetest.log("warning", "Barrier data wasn't generated at map placement, falling back on barrier_area method...")
-		end
+		local pos1, pos2 = mapmeta.barrier_area.pos1, mapmeta.barrier_area.pos2
 
-		local target = pos2.y
-		pos2.y = pos1.y
-
-		local interval = 0
-		while pos2.y < target do
-			pos1.y = math.min(pos1.y, target-1)
-			pos2.y = math.min(pos1.y + 10, target)
-
-			minetest.after(0 + interval, function(p1, p2)
-				local vm = VoxelManip(p1, p2)
-				local data = vm:get_data()
-
-				for i, id in pairs(data) do
-					local done = false
-
-					for barriernode_id, replacement_id in pairs(ctf_map.barrier_nodes) do
-						if id == barriernode_id then
-
-							data[i] = replacement_id
-							done = true
-							break
-						end
-					end
-
-					if not done then
-						data[i] = ID_IGNORE
-					end
-				end
-
-				vm:set_data(data)
-				vm:write_to_map(false)
-
-				if p2.y == target then
-					local liqvm = VoxelManip(mapmeta.pos1, mapmeta.pos2)
-					liqvm:update_liquids()
-				end
-			end, pos1:copy(), pos2:copy())
-
-			interval = interval + 0.5
-			pos1.y = pos1.y + 10
-		end
-
-		minetest.log("action", "Clearing barriers using mapmeta.barrier_area, will take around "..(interval).." seconds")
-		minetest.after(interval/2, callback)
-	else
 		local vm = VoxelManip(pos1, pos2)
 		local data = vm:get_data()
 
-		for i, cid in pairs(BARRIER_DATA) do
-			data[i] = cid
+		for i, id in pairs(data) do
+			local done = false
+
+			for barriernode_id, replacement_id in pairs(ctf_map.barrier_nodes) do
+				if id == barriernode_id then
+
+					data[i] = replacement_id
+					done = true
+					break
+				end
+			end
+
+			if not done then
+				data[i] = ID_IGNORE
+			end
 		end
 
-		BARRIER_DATA = {} -- no longer needed
-
 		vm:set_data(data)
-		vm:update_liquids()
 		vm:write_to_map(false)
-		minetest.after(0, callback)
+
+		minetest.after(0.1, function()
+			local vm2 = VoxelManip(pos1, pos2)
+			vm2:update_liquids()
+
+			callback()
+		end)
+	else
+		minetest.log("action", "Clearing barriers using barriers.data")
+
+		local i = 0
+		for _, barrier_area in pairs(mapmeta.barrier_data) do
+			minetest.after(i, function()
+				if mapmeta.barrier_data then
+					local vm = VoxelManip()
+					vm:read_from_map(barrier_area.pos1, barrier_area.pos2)
+
+					local data = vm:get_data()
+
+					if #data ~= barrier_area.max then
+						-- minetest.log(dump(mapmeta.barrier_data)) -- Used for debugging issues
+						minetest.log("error", "Potential issue with barriers.data. Aborting... | " ..
+								"Debug: "..dump(#data)..", "..dump(barrier_area.max))
+
+						mapmeta.barrier_data = nil
+						ctf_map.remove_barrier(mapmeta, callback)
+					end
+
+					for idx in pairs(data) do
+						data[idx] = barrier_area.reps[idx] or ID_IGNORE
+					end
+
+					vm:set_data(data)
+					vm:write_to_map(false)
+				end
+			end)
+
+			i = i + 0.05
+		end
+
+		minetest.after(i - 0.05, function()
+			if mapmeta.barrier_data then
+				local vm = VoxelManip(mapmeta.pos1, mapmeta.pos2)
+				vm:update_liquids()
+
+				mapmeta.barrier_data = nil -- Contains a large amount of data, free it up now that it's not needed
+
+				callback()
+			end
+		end)
 	end
 end
 
@@ -239,7 +236,7 @@ local function prepare_nodes(pos1, pos2, data, team_chest_items, blacklisted_nod
 
 			local inv = minetest.get_meta(pos):get_inventory()
 			inv:set_list("main", team_chest_items)
-			-- inv:set_list("pro", {})
+			inv:set_list("pro", {})
 			inv:set_list("helper", {})
 		end
 	end
@@ -265,27 +262,12 @@ local function place_treasure_chests(mapmeta, pos1, pos2, data, param2_data, tre
 
 		if #place_positions < a.amount then
 			minetest.log("error",
-				string.format("[MAP] Couldn't place %d of the %d chests needed to place in zone %d (%s - %s)",
+				string.format("[MAP] Couldn't place %d of the %d chests needed to place in zone %d",
 					a.amount - #place_positions,
 					a.amount,
-					i,
-					core.pos_to_string(pos1, 0),
-					core.pos_to_string(pos2, 0)
+					i
 				)
 			)
-		end
-	end
-end
-
-local function generate_barrier_data(pos1, pos2, data)
-	BARRIER_DATA = {}
-
-	local bnodes = ctf_map.barrier_nodes
-	for i, v in ipairs(data) do
-		for b, rep in pairs(bnodes) do
-			if v == b then
-				BARRIER_DATA[i] = rep
-			end
 		end
 	end
 end
@@ -300,12 +282,8 @@ function ctf_map.prepare_map_nodes(mapmeta, treasurefy_node_callback, team_chest
 	prepare_nodes(pos1, pos2, data, team_chest_items, blacklisted_nodes)
 	place_treasure_chests(mapmeta, pos1, pos2, data, param2_data, treasurefy_node_callback)
 
-	if not ctf_core.settings.low_ram_mode then
-		generate_barrier_data(pos1, pos2, data)
-	end
-
 	vm:set_data(data)
 	vm:set_param2_data(param2_data)
 	vm:update_liquids()
-	vm:write_to_map(true)
+	vm:write_to_map(false)
 end

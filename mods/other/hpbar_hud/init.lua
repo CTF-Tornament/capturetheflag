@@ -2,11 +2,15 @@ local ids = {}
 
 local texture_res = 24 -- heart texture resolution
 
+local function calculate_offset(hearts)
+	return {x = (-hearts * texture_res) - 25, y = -(48 + texture_res + 16)}
+end
+
 minetest.register_on_joinplayer(function(player)
 	player:hud_set_flags({healthbar = false}) -- Hide the builtin HP bar
 	-- Add own HP bar with the same visuals as the builtin one
 	ids[player:get_player_name()] = player:hud_add({
-		type = "statbar",
+		hud_elem_type = "statbar",
 		position = {x = 0.5, y = 1},
 		text = "heart.png",
 		text2 = "heart_gone.png",
@@ -14,7 +18,7 @@ minetest.register_on_joinplayer(function(player)
 		item = minetest.PLAYER_MAX_HP_DEFAULT,
 		direction = 0,
 		size = {x = texture_res, y = texture_res},
-		offset = {x = - 264, y = -(48 + texture_res + 16)},
+		offset = calculate_offset(10),
 	})
 end)
 
@@ -28,9 +32,11 @@ minetest.register_playerevent(function(player, eventname)
 	if not id then return end
 
 	if eventname == "health_changed" then
-		player:hud_change(id, "number", math.round(player:get_hp()))
+		player:hud_change(id, "number", player:get_hp())
 	elseif eventname == "properties_changed" then
 		-- HP max has probably changed, update HP bar background size ("item") accordingly
-		player:hud_change(id, "item", math.round(player:get_properties().hp_max))
+		local hp_max = player:get_properties().hp_max
+		player:hud_change(id, "item", hp_max)
+		player:hud_change(id, "offset", calculate_offset(hp_max / 2))
 	end
 end)

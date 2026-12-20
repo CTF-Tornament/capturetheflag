@@ -1,7 +1,5 @@
-local S = minetest.get_translator(minetest.get_current_modname())
-
 minetest.register_node("ctf_map:unwalkable_dirt", {
-	description = S("Unwalkable Dirt"),
+	description = "Unwalkable Dirt",
 	tiles = {"default_dirt.png^[colorize:#ffff00:19"},
 	is_ground_content = false,
 	walkable = false,
@@ -9,7 +7,7 @@ minetest.register_node("ctf_map:unwalkable_dirt", {
 })
 
 minetest.register_node("ctf_map:unwalkable_stone", {
-	description = S("Unwalkable Stone"),
+	description = "Unwalkable Stone",
 	tiles = {"default_stone.png^[colorize:#ffff00:17"},
 	is_ground_content = false,
 	walkable = false,
@@ -17,7 +15,7 @@ minetest.register_node("ctf_map:unwalkable_stone", {
 })
 
 minetest.register_node("ctf_map:unwalkable_cobble", {
-	description = S("Unwalkable Cobblestone"),
+	description = "Unwalkable Cobblestone",
 	tiles = {"default_cobble.png^[colorize:#ffff00:15"},
 	is_ground_content = false,
 	walkable = false,
@@ -29,7 +27,7 @@ minetest.register_node("ctf_map:unwalkable_cobble", {
 --
 
 minetest.register_node("ctf_map:spike", {
-	description = S("Spike").."\n".."6 DPS",
+	description = "Spike\n7 DPS",
 	drawtype = "plantlike",
 	tiles = {"ctf_map_spike.png"},
 	inventory_image = "ctf_map_spike.png",
@@ -38,7 +36,7 @@ minetest.register_node("ctf_map:spike", {
 	paramtype2 = "meshoptions",
 	sunlight_propagates = true,
 	walkable = false,
-	damage_per_second = 6,
+	damage_per_second = 7,
 	groups = {cracky=1, level=2},
 	selection_box = {
 		type = "fixed",
@@ -49,7 +47,7 @@ minetest.register_node("ctf_map:spike", {
 
 		if pteam then
 			if not ctf_core.pos_inside(pointed_thing.above, ctf_teams.get_team_territory(pteam)) then
-				minetest.chat_send_player(placer:get_player_name(), S("You can only place spikes in your own territory!"))
+				minetest.chat_send_player(placer:get_player_name(), "You can only place spikes in your own territory!")
 				return itemstack
 			end
 
@@ -74,7 +72,7 @@ for _, team in ipairs(ctf_teams.teamlist) do
 		local spikecolor = ctf_teams.team[team].color
 
 		minetest.register_node("ctf_map:spike_"..team, {
-			description = HumanReadable(team).." "..S("Team Spike"),
+			description = HumanReadable(team).." Team Spike",
 			drawtype = "plantlike",
 			tiles = {"ctf_map_spike.png^[colorize:"..spikecolor..":150"},
 			inventory_image = "ctf_map_spike.png^[colorize:"..spikecolor..":150",
@@ -83,7 +81,7 @@ for _, team in ipairs(ctf_teams.teamlist) do
 			paramtype2 = "meshoptions",
 			sunlight_propagates = true,
 			walkable = false,
-			damage_per_second = 6,
+			damage_per_second = 7,
 			groups = {cracky=1, level=2},
 			drop = "ctf_map:spike",
 			selection_box = {
@@ -151,7 +149,7 @@ local function damage_cobble_dig(pos, node, digger)
 end
 
 minetest.register_node("ctf_map:damage_cobble", {
-	description = S("Damage Cobble").."\n"..S("(Damages any enemy that breaks it)"),
+	description = "Damage Cobble\n(Damages any enemy that breaks it)",
 	tiles = {"ctf_map_damage_cobble.png"},
 	is_ground_content = false,
 	walkable = true,
@@ -173,12 +171,11 @@ minetest.register_node("ctf_map:damage_cobble", {
 	after_place_node = function(pos, placer, itemstack, pointed_thing)
 		local meta = minetest.get_meta(pos)
 		meta:set_string("placer", placer:get_player_name())
-		meta:mark_as_private("placer")
 	end
 })
 
 minetest.register_node("ctf_map:reinforced_cobble", {
-	description = S("Reinforced Cobblestone"),
+	description = "Reinforced Cobblestone",
 	tiles = {"ctf_map_reinforced_cobble.png"},
 	is_ground_content = false,
 	groups = {cracky = 3, stone = 2},
@@ -188,30 +185,20 @@ minetest.register_node("ctf_map:reinforced_cobble", {
 		local placer_team = meta:get_string("placer_team")
 		local digger_team = ctf_teams.get(digger)
 		if placer_team ~= digger_team then
-			minetest.swap_node(pos, {name = "ctf_map:reinforced_cobble_hardened"})
+			minetest.set_node(pos, {name = "ctf_map:reinforced_cobble_hardened"})
+			meta = minetest.get_meta(pos)
+			meta:set_string("placer_team", placer_team)
 		end
 	end,
 	after_place_node = function(pos, placer, itemstack, pointed_thing)
 		local meta = minetest.get_meta(pos)
 		meta:set_string("placer_team", ctf_teams.get(placer))
-		meta:mark_as_private("placer_team")
 	end,
 	on_dig = function(pos, node, digger)
 		local meta = minetest.get_meta(pos)
 		meta:set_string("placer_team", "")
 		minetest.node_dig(pos, node, digger)
 	end
-})
-
-minetest.register_node("ctf_map:reinforced_glass", {
-	description = S("Reinforced Glass"),
-	tiles = {"default_glass.png^[colorize:#000:140^default_glass_detail.png", "default_glass_detail.png"},
-	groups = {cracky = 2},
-	sounds = default.node_sound_glass_defaults(),
-	drawtype = "glasslike_framed_optional",
-	use_texture_alpha = "clip",
-	paramtype = "light",
-	sunlight_propagates = true,
 })
 
 minetest.register_node("ctf_map:reinforced_cobble_hardened", {
@@ -226,7 +213,9 @@ minetest.register_node("ctf_map:reinforced_cobble_hardened", {
 		local placer_team = meta:get_string("placer_team")
 		local digger_team = ctf_teams.get(digger)
 		if placer_team == digger_team then
-			minetest.swap_node(pos, {name = "ctf_map:reinforced_cobble"})
+			minetest.set_node(pos, {name = "ctf_map:reinforced_cobble"})
+			meta = minetest.get_meta(pos)
+			meta:set_string("placer_team", placer_team)
 		end
 	end,
 	on_dig = function(pos, node, digger)

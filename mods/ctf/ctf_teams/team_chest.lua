@@ -16,11 +16,11 @@ local item_value = {
 	["default:sword_steel"            ] = 7,
 	["default:pick_diamond"           ] = 7,
 	["default:axe_diamond"            ] = 7,
-	["ctf_grenades:frag"                  ] = 6,
+	["grenades:frag"                  ] = 6,
 	["default:pick_mese"              ] = 6,
 	["ctf_healing:medkit"             ] = 6,
 	["default:axe_mese"               ] = 6,
-	["ctf_grenades:poison"                ] = 5,
+	["grenades:poison"                ] = 5,
 	["ctf_ranged:rifle_loaded"        ] = 5,
 	["ctf_ranged:smg_loaded"          ] = 5,
 	["ctf_ranged:rifle"               ] = 4,
@@ -30,14 +30,12 @@ local item_value = {
 	["default:pick_steel"             ] = 3,
 	["default:axe_steel"              ] = 3,
 	["default:shovel_mese"            ] = 3,
-	["ctf_grenades:smoke"                 ] = 2,
+	["grenades:smoke"                 ] = 2,
 	["ctf_ranged:pistol_loaded"       ] = 2,
 	["default:mese_crystal"           ] = 2,
 	["default:shovel_steel"           ] = 2,
 	["ctf_ranged:pistol"              ] = 1,
 }
-
-local S = minetest.get_translator(minetest.get_current_modname())
 
 local function get_chest_access(name)
 	local current_mode = ctf_modebase:get_current_mode()
@@ -99,11 +97,11 @@ for _, team in ipairs(ctf_teams.teamlist) do
 
 		function def.on_construct(pos)
 			local meta = minetest.get_meta(pos)
-			meta:set_string("infotext", S("@1 Team's Chest", HumanReadable(team)))
+			meta:set_string("infotext", string.format("%s Team's Chest", HumanReadable(team)))
 
 			local inv = meta:get_inventory()
-			inv:set_size("main", 10 * 7)
-			--inv:set_size("pro", 4 * 7)
+			inv:set_size("main", 6 * 7)
+			inv:set_size("pro", 4 * 7)
 			inv:set_size("helper", 1 * 1)
 		end
 
@@ -118,7 +116,7 @@ for _, team in ipairs(ctf_teams.teamlist) do
 			if not flag_captured and team ~= ctf_teams.get(name) then
 				hud_events.new(player, {
 					quick = true,
-					text = S("You're not on team") .. " " .. team,
+					text = "You're not on team " .. team,
 					color = "warning",
 				})
 				return
@@ -131,30 +129,44 @@ for _, team in ipairs(ctf_teams.teamlist) do
 				"list[current_player;main;1,9.08;8,3;8]",
 			}, "")
 
-			-- local reg_access
+			local reg_access, pro_access
+			if not flag_captured then
+				reg_access, pro_access = get_chest_access(name)
+			else
+				reg_access, pro_access = true, true
+			end
 
-			-- if not flag_captured then
-			-- 	reg_access = get_chest_access(name)
-			-- else
-			-- 	reg_access = true
-			-- end
+			if reg_access ~= true then
+				formspec = formspec .. "label[0.75,3;" ..
+					minetest.formspec_escape(minetest.wrap_text(
+						reg_access or "You aren't allowed to access the team chest",
+						60
+					)) ..
+				"]"
 
-			-- if reg_access ~= true then
-			-- 	formspec = formspec .. "label[0.75,3;" ..
-			-- 		minetest.formspec_escape(minetest.wrap_text(
-			-- 			reg_access or S("You aren't allowed to access the team chest"),
-			-- 			60
-			-- 		)) ..
-			-- 	"]"
-
-			-- 	minetest.show_formspec(name, "ctf_teams:no_access", formspec)
-			-- 	return
-			-- end
+				minetest.show_formspec(name, "ctf_teams:no_access", formspec)
+				return
+			end
 
 			local chestinv = "nodemeta:" .. pos.x .. "," .. pos.y .. "," .. pos.z
 
-			 formspec = formspec .. "list[" .. chestinv .. ";main;0,0.3;10,7;]" 
-			 	--"background[6,-0.2;4.15,7.7;ctf_map_pro_section.png;false]"
+			formspec = formspec .. "list[" .. chestinv .. ";main;0,0.3;6,7;]" ..
+				"background[6,-0.2;4.15,7.7;ctf_map_pro_section.png;false]"
+
+			if pro_access == true then
+				formspec = formspec .. "list[" .. chestinv .. ";pro;6,0.3;4,7;]" ..
+					"listring[" .. chestinv ..";pro]" ..
+					"listring[" .. chestinv .. ";helper]" ..
+					"label[7,-0.2;" ..
+					minetest.formspec_escape("Pro players only") .. "]"
+			else
+				formspec = formspec .. "label[6.5,2;" ..
+					minetest.formspec_escape(minetest.wrap_text(
+						pro_access or "You aren't allowed to access the pro section",
+						20
+					)) ..
+				"]"
+			end
 
 			formspec = formspec ..
 				"listring[" .. chestinv ..";main]" ..
@@ -170,17 +182,15 @@ for _, team in ipairs(ctf_teams.teamlist) do
 			if team ~= ctf_teams.get(name) then
 				hud_events.new(player, {
 					quick = true,
-					text = S("You're not on team") .. " " .. team,
+					text = "You're not on team " .. team,
 					color = "warning",
 				})
 				return 0
 			end
 
-			local reg_access = get_chest_access(name)
+			local reg_access, pro_access = get_chest_access(name)
 
-			reg_access = true
-
-			if reg_access == true then
+			if reg_access == true and (pro_access == true or from_list ~= "pro" and to_list ~= "pro") then
 				if to_list == "helper" then
 					-- handle move & overflow
 					local chestinv = minetest.get_inventory({type = "node", pos = pos})
@@ -208,7 +218,7 @@ for _, team in ipairs(ctf_teams.teamlist) do
 			if team ~= ctf_teams.get(name) then
 				hud_events.new(player, {
 					quick = true,
-					text = S("You're not on team") .. " " .. team,
+					text = "You're not on team " .. team,
 					color = "warning",
 				})
 				return 0
@@ -218,20 +228,16 @@ for _, team in ipairs(ctf_teams.teamlist) do
 				return 0
 			end
 
-			local reg_access = get_chest_access(name)
+			local reg_access, pro_access = get_chest_access(name)
 
-
-			reg_access = true
-
-
-			if reg_access == true then
+			if reg_access == true and (pro_access == true or listname ~= "pro") then
 				local chestinv = minetest.get_inventory({type = "node", pos = pos})
-				if chestinv:room_for_item("main", stack) then
+				if chestinv:room_for_item("pro", stack) then
 					return stack:get_count()
 				else
 					-- handle overflow
 					local playerinv = player:get_inventory()
-					local leftovers = chestinv:add_item("main", stack)
+					local leftovers = chestinv:add_item("pro", stack)
 					local leftover = chestinv:add_item("main", leftovers)
 					local n_stack = stack
 					n_stack:set_count(stack:get_count() - leftover:get_count())
@@ -257,17 +263,15 @@ for _, team in ipairs(ctf_teams.teamlist) do
 			if team ~= ctf_teams.get(name) then
 				hud_events.new(player, {
 					quick = true,
-					text = S("You're not on team") .. " " .. team,
+					text = "You're not on team " .. team,
 					color = "warning",
 				})
 				return 0
 			end
 
-			local reg_access = get_chest_access(name)
+			local reg_access, pro_access = get_chest_access(name)
 
-			reg_access = true
-
-			if reg_access == true then
+			if reg_access == true and (pro_access == true or listname ~= "pro") then
 				return stack:get_count()
 			else
 				return 0
@@ -284,11 +288,9 @@ for _, team in ipairs(ctf_teams.teamlist) do
 		local meta = stack:get_meta()
 		local dropped_by = meta:get_string("dropped_by")
 		local dropteam = ctf_teams.get(dropped_by)
-		local dropinfo = core.get_player_information(dropped_by)
 		local pname = player:get_player_name()
-		local pinfo = core.get_player_information(pname)
 		if dropped_by ~= pname and dropped_by ~= "" and
-		dropteam and ctf_teams.get(pname) ~= dropteam and dropinfo and pinfo and dropinfo.address ~= pinfo.address then
+		dropteam and ctf_teams.get(pname) ~= dropteam then
 			local cur_mode = ctf_modebase:get_current_mode()
 			if pname and cur_mode then
 				local score = item_value[stack:get_name()] or 1

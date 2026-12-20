@@ -11,6 +11,8 @@ local used_maps_idx = 1
 local map_repeat_interval
 
 local function init()
+	table.sort(ctf_map.registered_maps)
+
 	for i, dirname in ipairs(ctf_map.registered_maps) do
 		local map = ctf_map.load_map_meta(i, dirname)
 		if map.map_version and map.enabled then
@@ -70,13 +72,7 @@ function ctf_modebase.map_catalog.select_map(filter, full_pool)
 end
 
 function ctf_modebase.map_catalog.select_map_for_mode(mode)
-	local player_count = #minetest.get_connected_players()
-
 	ctf_modebase.map_catalog.select_map(function(map)
-		if player_count < (map.min_players or 0) or (map.max_players and player_count > map.max_players) then
-			return false
-		end
-
 		return not map.game_modes or table.indexof(map.game_modes, mode) ~= -1
 	end)
 end
